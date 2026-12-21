@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UtilityAI Pro Lite — Free Utility AI Response Curve & Thrashing Demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1324' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpath d='M12 48 C 24 48, 26 16, 40 16 L 52 16' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M12 40 L 30 40 L 30 24 L 52 24' fill='none' stroke='%2310b981' stroke-width='3'/%3E%3Ccircle cx='40' cy='16' r='4' fill='%23f59e0b'/%3E%3C/svg%3E">
+<style>*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #080d18;
+  --panel: #0f172a;
+  --panel-2: #162238;
+  --border: #243452;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #10b981;
+  --warn: #f59e0b;
+  --err: #f43f5e;
+  --purple: #a78bfa;
+  --radius: 10px;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Noto Sans JP", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, #0b1324 0%, #111f38 100%);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+.brand-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+.badge.lite { border-color: var(--warn); color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+.badge.ok { border-color: var(--accent-2); color: var(--accent-2); background: rgba(16, 185, 129, 0.12); }
+.badge.err { border-color: var(--err); color: var(--err); background: rgba(244, 63, 94, 0.12); }
+.badge.warn { border-color: var(--warn); color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+.badge.info { border-color: var(--purple); color: var(--purple); background: rgba(167, 139, 250, 0.12); }
+
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 18px;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 10px;
+  }
+}
+
+.sidebar, .main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  min-width: 0;
+}
+.card h3 {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--accent);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+.field label {
+  font-size: 12px;
+  color: var(--muted);
+}
+input[type="text"], input[type="number"], select, textarea {
+  min-width: 0;
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: inherit;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+textarea.code-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  min-height: 300px;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: #1e2f4d; border-color: var(--accent); }
+.btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+.btn.primary:hover { background: #0369a1; }
+.btn.cta { background: linear-gradient(90deg, #0ea5e9, #10b981); border: none; color: #04101f; font-weight: 700; }
+.btn.cta:hover { filter: brightness(1.08); text-decoration: none; }
+.btn.sm { padding: 4px 8px; font-size: 11px; }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px;
+}
+.tab-btn {
+  padding: 7px 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.kpi {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.kpi-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.kpi-val.err { color: var(--err); }
+.kpi-val.warn { color: var(--warn); }
+.kpi-val.ok { color: var(--accent-2); }
+
+.cov-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.cov-loc { width: 48px; font-weight: 700; flex-shrink: 0; }
+.cov-bar-wrap { flex: 1; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.cov-bar { height: 100%; background: linear-gradient(90deg, #0ea5e9, #10b981); }
+.cov-pct { width: 48px; text-align: right; color: var(--muted); flex-shrink: 0; }
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+table.l10n-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.l10n-table th, table.l10n-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+table.l10n-table th {
+  background: var(--panel-2);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+table.l10n-table tr:hover td { background: rgba(56, 189, 248, 0.04); }
+.key-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); font-weight: 600; }
+.cell-missing { color: var(--err); font-style: italic; }
+.cell-edit {
+  min-width: 130px;
+  width: 100%;
+  background: #0a1120;
+  color: var(--text);
+  border: 1px solid #1e2d4a;
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.canvas-wrap {
+  width: 100%;
+  background: #070b14;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+#overflowCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.issue-item {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  margin-bottom: 8px;
+  min-width: 0;
+  word-break: break-word;
+}
+.issue-item.Error { border-left-color: var(--err); }
+.issue-item.Warning { border-left-color: var(--warn); }
+.issue-item.Info { border-left-color: var(--purple); }
+.issue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.issue-detail { font-size: 12px; color: var(--muted); }
+
+.lite-banner {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.14));
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.footer {
+  text-align: center;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+}
+.hidden { display: none !important; }
+
+/* UtilityAI Pro additions */
+.canvas-wrap canvas { display: block; width: 100%; height: auto; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 860px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+.score-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 70px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+.score-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-row.winner .nm { color: var(--accent-2); }
+.bar-wrap { position: relative; height: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+.bar { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+.score-row.winner .bar { background: linear-gradient(90deg, #059669, #34d399); }
+.score-row.blocked .bar { background: #475569; }
+.score-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.score-detail { grid-column: 1 / -1; color: var(--muted); font-size: 11px; margin-top: -4px; margin-bottom: 4px; word-break: break-word; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c, #38bdf8); vertical-align: -1px; }
+.slider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 14px; }
+.mini { font-size: 11px; color: var(--muted); }
+table.data { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.data th, table.data td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+table.data th { background: var(--panel-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+table.data input[type="number"], table.data input[type="text"], table.data select { padding: 4px 6px; font-size: 12px; min-width: 56px; }
+table.data input[type="checkbox"] { accent-color: var(--accent); }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.rule-chip { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; background: var(--panel-2); }
+.rule-chip.fail { border-color: var(--warn); color: #fde68a; }
+.rule-chip.pass { border-color: #14532d; color: #86efac; }
+.stat-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.inline-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.inline-row label { font-size: 12px; color: var(--muted); }
+.inline-row input[type="number"] { width: 90px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#0b1324" stroke="#38bdf8" stroke-width="3"/>
+  <path d="M12 48 C 24 48, 26 16, 40 16 L 52 16" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <path d="M12 40 L 30 40 L 30 24 L 52 24" fill="none" stroke="#10b981" stroke-width="3"/>
+  <circle cx="40" cy="16" r="4" fill="#f59e0b"/>
+</svg>
+    <div>
+      <div class="brand-title">UtilityAI Pro <span class="badge lite">LITE DEMO</span></div>
+      <div class="brand-sub">Utility AI Response Curves • Dave Mark Scoring • Hysteresis &amp; Thrashing Auditor</div>
+    </div>
+  </div>
+  <div class="top-actions"><a class="btn cta" href="https://wuyoung.gumroad.com/l/utilityai-pro" target="_blank" rel="noopener">Get Pro ($7.99) →</a></div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="card">
+      <h3>Preset &amp; Live Blackboard</h3>
+      <div class="field">
+        <label for="presetSelect">Genre Preset</label>
+        <select id="presetSelect"><option value="colony-survivor">Colony Survivor</option><option value="stealth-guard">Stealth Guard</option><option value="action-rpg-boss">Action RPG Boss (Pro)</option><option value="tavern-npc">Tavern NPC (Pro)</option></select>
+      </div>
+      <div id="inputSliders" class="slider-grid" style="grid-template-columns:minmax(0,1fr)"></div>
+      <button id="resetInputsBtn" class="btn" style="width:100%">Reset Inputs to Defaults</button>
+    </div>
+    <div class="card">
+      <h3>Live Decision</h3>
+      <div id="decisionLine" class="stat-line"></div>
+      <div id="scoreBars"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    
+      <div class="lite-banner">
+        <div>
+          <strong>UtilityAI Pro Lite</strong> — 2 genre presets unlocked for free interactive testing.
+          Upgrade to Pro for all 4 presets, full curve &amp; action editing, the Unity C# runtime/editor package, and lossless JSON / RFC-4180 CSV / Unity C# brain export.
+        </div>
+        <a class="btn cta" href="https://wuyoung.gumroad.com/l/utilityai-pro" target="_blank" rel="noopener">Unlock Pro ($7.99) →</a>
+      </div>
+      <div id="liteNotice" class="lite-banner hidden"><div>That preset is part of <strong>UtilityAI Pro</strong>.</div><a class="btn cta" href="https://wuyoung.gumroad.com/l/utilityai-pro" target="_blank" rel="noopener">Get Pro ($7.99) →</a></div>
+    
+    <div class="kpi-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+      <div class="kpi"><div class="kpi-label">Inputs</div><div id="kpiInputs" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Actions</div><div id="kpiActions" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Switches</div><div id="kpiSwitches" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Audit Errors</div><div id="kpiErrors" class="kpi-val err">0</div></div>
+      <div class="kpi"><div class="kpi-label">Warnings</div><div id="kpiWarnings" class="kpi-val warn">0</div></div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="curves">Response Curves</button>
+      <button class="tab-btn" data-tab="brain">Inputs &amp; Actions</button>
+      <button class="tab-btn" data-tab="sim">Simulation Timeline</button>
+      <button class="tab-btn" data-tab="audit">10-Rule Auditor</button>
+      <button class="tab-btn" data-tab="export">Export (JSON/CSV/C#)</button>
+    </nav>
+
+    <section id="panel-curves" class="tab-panel card">
+      <h3>Live Response Curve Editor</h3>
+      <div class="two-col">
+        <div>
+          <div class="field"><label for="curveActionSelect">Action</label><select id="curveActionSelect"></select></div>
+          <div class="field"><label for="curveConsiderationSelect">Consideration</label><select id="curveConsiderationSelect"></select></div>
+          <div class="field"><label for="curveTypeSelect">Curve Type</label>
+            <select id="curveTypeSelect" disabled>
+              <option>Linear</option><option>Quadratic</option><option>Logistic</option><option>Logit</option><option>Step</option><option>PiecewiseLinear</option>
+            </select>
+          </div>
+          <div id="curveParams" class="slider-grid"></div>
+          <label class="mini"><input type="checkbox" id="showAllCurves"> Show all considerations of this action</label>
+        </div>
+        <div>
+          <div class="canvas-wrap"><canvas id="curveCanvas" width="640" height="380"></canvas></div>
+          <div id="curveLegend" class="legend"></div>
+        </div>
+      </div>
+      <h3 style="margin-top:14px">Six Normalized Curve Types</h3>
+      <div class="canvas-wrap"><canvas id="galleryCanvas" width="880" height="240"></canvas></div>
+      <div id="galleryLegend" class="legend"></div>
+    </section>
+
+    <section id="panel-brain" class="tab-panel card hidden">
+      <h3>Blackboard Input Axes</h3>
+      <div id="inputsTable" class="table-wrap"></div>
+      <h3 style="margin-top:14px">Utility Actions</h3>
+      <div id="actionsTable" class="table-wrap"></div>
+    </section>
+
+    <section id="panel-sim" class="tab-panel card hidden">
+      <h3>Deterministic Multi-Tick Agent Simulation</h3>
+      <div class="inline-row">
+        <label for="ticksInput">Ticks (1–500)</label><input id="ticksInput" type="number" min="1" max="500" value="80">
+        <label for="seedInput">Seed</label><input id="seedInput" type="number" min="0" value="1">
+        <label for="jitterInput">Noise Jitter</label><input id="jitterInput" type="number" min="0" step="0.01" value="0">
+      </div>
+      <div id="simStats" class="stat-line"></div>
+      <div class="canvas-wrap"><canvas id="timelineCanvas" width="880" height="300"></canvas></div>
+      <div id="timelineLegend" class="legend"></div>
+      <h3 style="margin-top:14px">Action Execution Distribution</h3>
+      <div id="distributionBars"></div>
+      <div class="field" style="max-width:520px"><label for="tickSlider">Inspect Tick <strong id="tickSliderVal">0</strong></label><input id="tickSlider" type="range" min="0" max="100" value="0"></div>
+      <div id="tickDetail" class="table-wrap" style="padding:8px"></div>
+    </section>
+
+    <section id="panel-audit" class="tab-panel card hidden">
+      <h3>10-Rule Utility AI &amp; Thrashing Auditor</h3>
+      <div id="auditSummary" class="pill-row"></div>
+      <div id="ruleGrid" class="rule-grid"></div>
+      <div class="pill-row">
+        <button class="btn sm audit-filter" data-sev="ALL">All</button>
+        <button class="btn sm audit-filter" data-sev="Error">Errors Only</button>
+        <button class="btn sm audit-filter" data-sev="Warning">Warnings Only</button>
+      </div>
+      <div id="auditList"></div>
+    </section>
+
+    <section id="panel-export" class="tab-panel card hidden">
+      <h3>Lossless JSON, RFC-4180 CSV &amp; Compilable Unity C# Export</h3>
+      
+      <div class="lite-banner" style="margin-bottom:10px">
+        <div><strong>Pro Export Feature:</strong> Lossless canonical JSON, RFC-4180 CSV and compilable Unity C# <code>GeneratedUtilityBrain.Create()</code> export are included in UtilityAI Pro.</div>
+        <a class="btn cta" href="https://wuyoung.gumroad.com/l/utilityai-pro" target="_blank" rel="noopener">Get Pro ($7.99) →</a>
+      </div>
+    
+      <textarea id="exportCode" class="code-box" readonly disabled></textarea>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  UtilityAI Pro v1.0 — Built by Zhang Jun Wen • <a href="https://junwen0521.itch.io/" target="_blank" rel="noopener">Support &amp; Storefront</a>
+</footer>
+
+<script>window.__UAI_LITE__ = true;</script>
+<script>/* UtilityAI Pro v1.0 — HTML5 Studio engine (exact port of UtilityAIPro.Core C#).
+   Author/Support: Zhang Jun Wen — https://junwen0521.itch.io/ */
+(function (root) {
+'use strict';
+
+const CURVE_TYPES = ['Linear', 'Quadratic', 'Logistic', 'Logit', 'Step', 'PiecewiseLinear'];
+const AGGREGATIONS = ['CompensatedProduct', 'WeightedAverage', 'GeometricMean', 'MinBottleneck'];
+const LN2_HI = 6.93147180369123816490e-01;
+const INV_LN2 = 1.44269504088896338700e+00;
+const LN2 = 6.93147180559945286227e-01;
+
+const _buf = new DataView(new ArrayBuffer(8));
+function bitsToDouble(hi, lo) { _buf.setUint32(0, hi >>> 0); _buf.setUint32(4, lo >>> 0); return _buf.getFloat64(0); }
+function doubleToBits(x) { _buf.setFloat64(0, x); return [ _buf.getUint32(0), _buf.getUint32(4) ]; }
+
+const DetMath = {
+  isFinite(x) { return !Number.isNaN(x) && Number.isFinite(x); },
+  clamp01(x) { if (Number.isNaN(x)) return 0; if (x < 0) return 0; if (x > 1) return 1; return x; },
+  clamp(x, lo, hi) { if (x < lo) return lo; if (x > hi) return hi; return x; },
+  roundHalfAway(x) { if (x >= 0) return Math.floor(x + 0.5); return -Math.floor(-x + 0.5); },
+  exp(x) {
+    if (Number.isNaN(x)) return NaN;
+    if (x > 709.782712893384) return Infinity;
+    if (x < -745.1332191019411) return 0;
+    const kd = DetMath.roundHalfAway(x * INV_LN2);
+    const k = Math.trunc(kd);
+    const hi = x - kd * LN2_HI;
+    const lo = kd * 1.90821492927058770002e-10;
+    const r = hi - lo;
+    let p = 1;
+    let term = 1;
+    for (let i = 1; i <= 20; i++) { term = term * r / i; p += term; }
+    return DetMath.scaleB(p, k);
+  },
+  scaleB(x, k) { if (k >= 0) return x * DetMath.pow2Int(k); return x / DetMath.pow2Int(-k); },
+  pow2Int(k) { if (k <= 1023) return bitsToDouble((k + 1023) * 1048576, 0); return Infinity; },
+  log(x) {
+    if (Number.isNaN(x)) return NaN;
+    if (x < 0) return NaN;
+    if (x === 0) return -Infinity;
+    if (x === Infinity) return x;
+    let bits = doubleToBits(x);
+    let e = (bits[0] >>> 20) & 0x7ff;
+    let k;
+    if (e === 0) {
+      x *= 18014398509481984;
+      bits = doubleToBits(x);
+      e = (bits[0] >>> 20) & 0x7ff;
+      k = e - 1023 - 54;
+    } else {
+      k = e - 1023;
+    }
+    const m = bitsToDouble((bits[0] & 0x000fffff) | 0x3ff00000, bits[1]);
+    let mm = m;
+    if (mm > 1.4142135623730951) { mm *= 0.5; k += 1; }
+    const s = (mm - 1) / (mm + 1);
+    const s2 = s * s;
+    let term = s;
+    let sum = s;
+    for (let i = 1; i <= 24; i++) { term *= s2; sum += term / (2 * i + 1); }
+    const logm = 2 * sum;
+    return logm + k * LN2;
+  },
+  pow(b, e) {
+    if (Number.isNaN(e)) return NaN;
+    if (e === 0) return 1;
+    if (e === Math.floor(e) && Math.abs(e) <= 64) {
+      const n = Math.abs(e);
+      let r = 1;
+      let baseV = b;
+      let nn = n;
+      while (nn > 0) {
+        if ((nn & 1) === 1) r *= baseV;
+        nn = Math.floor(nn / 2);
+        if (nn > 0) baseV *= baseV;
+      }
+      if (e < 0) return 1 / r;
+      return r;
+    }
+    if (b < 0) return NaN;
+    if (b === 0) return e > 0 ? 0 : Infinity;
+    return DetMath.exp(e * DetMath.log(b));
+  }
+};
+
+/* ---------- G17 formatting (exact .NET "G17" invariant) ---------- */
+function exactDigits(x) {
+  _buf.setFloat64(0, x);
+  const hi = _buf.getUint32(0), lo = _buf.getUint32(4);
+  const e = (hi >>> 20) & 0x7ff;
+  let m = (BigInt(hi & 0xfffff) << 32n) | BigInt(lo);
+  let bexp;
+  if (e === 0) bexp = -1074; else { m |= 1n << 52n; bexp = e - 1075; }
+  let num, den;
+  if (bexp >= 0) { num = m << BigInt(bexp); den = 1n; } else { num = m; den = 1n << BigInt(-bexp); }
+  const ip = num / den; let rem = num % den;
+  const s = ip.toString();
+  let frac = '';
+  while (rem !== 0n) { rem *= 10n; frac += (rem / den).toString(); rem %= den; }
+  const all = s + frac;
+  const first = all.search(/[1-9]/);
+  if (first < 0) return { digits: '0', exp: 0 };
+  return { digits: all.slice(first), exp: s.length - 1 - first };
+}
+function roundSig(digits, exp, sig) {
+  if (digits.length <= sig) return { d: digits, exp };
+  let keep = digits.slice(0, sig);
+  const next = digits.charCodeAt(sig) - 48;
+  let roundUp = false;
+  if (next > 5) roundUp = true;
+  else if (next === 5) { if (/[1-9]/.test(digits.slice(sig + 1))) roundUp = true; else roundUp = ((keep.charCodeAt(sig - 1) - 48) % 2 === 1); }
+  if (roundUp) {
+    const arr = keep.split('').map(Number); let i = sig - 1;
+    while (i >= 0) { if (arr[i] < 9) { arr[i]++; break; } arr[i] = 0; i--; }
+    if (i < 0) { keep = '1' + arr.join('').slice(0, sig - 1); return { d: keep, exp: exp + 1 }; }
+    keep = arr.join('');
+  }
+  return { d: keep, exp };
+}
+function g17(x) {
+  if (Object.is(x, -0)) return '-0';
+  if (x === 0) return '0';
+  if (Number.isNaN(x)) return 'NaN';
+  if (x === Infinity) return 'Infinity';
+  if (x === -Infinity) return '-Infinity';
+  const neg = x < 0;
+  const ed = exactDigits(Math.abs(x));
+  const r = roundSig(ed.digits, ed.exp, 17);
+  let d = r.d.replace(/0+$/, ''); if (d.length === 0) d = '0';
+  const exp = r.exp;
+  let out;
+  if (exp < -4 || exp >= 17) {
+    out = d[0] + (d.length > 1 ? '.' + d.slice(1) : '') + 'E' + (exp < 0 ? '-' : '+') + String(Math.abs(exp)).padStart(2, '0');
+  } else {
+    const intLen = exp + 1;
+    if (intLen >= d.length) out = d + '0'.repeat(intLen - d.length);
+    else if (intLen > 0) out = d.slice(0, intLen) + '.' + d.slice(intLen);
+    else out = '0.' + '0'.repeat(-intLen) + d;
+  }
+  return (neg ? '-' : '') + out;
+}
+function formatDouble(val) {
+  if (Number.isNaN(val)) return 'NaN';
+  if (val === Infinity) return 'Infinity';
+  if (val === -Infinity) return '-Infinity';
+  if (val === 0 && Object.is(val, -0)) return '-0';
+  if (Math.floor(val) === val && Math.abs(val) < 1e15) return String(Math.trunc(val) === 0 ? 0 : Math.trunc(val));
+  return g17(val);
+}
+
+function jsonNumber(v) { if (!DetMath.isFinite(v)) return '"' + formatDouble(v) + '"'; return formatDouble(v); }
+/* ---------- Model helpers ---------- */
+function curve(type, m, k, b, c, points) {
+  return { type, m: m === undefined ? 1 : m, k: k === undefined ? 1 : k, b: b === undefined ? 0 : b, c: c === undefined ? 0.5 : c, points: points || [] };
+}
+const Curves = {
+  Linear: (m, b) => curve('Linear', m, 1, b, 0.5),
+  Quadratic: (m, k, c, b) => curve('Quadratic', m, k, b, c),
+  Logistic: (m, c) => curve('Logistic', m, 1, 0, c),
+  Logit: (m, b) => curve('Logit', m, 1, b, 0.5),
+  Step: (c) => curve('Step', 1, 1, 0, c),
+  Piecewise: (...xy) => { const pts = []; for (let i = 0; i + 1 < xy.length; i += 2) pts.push({ x: xy[i], y: xy[i + 1] }); return curve('PiecewiseLinear', 1, 1, 0, 0.5, pts); }
+};
+
+function cloneCurve(c) { return c == null ? null : { type: c.type, m: c.m, k: c.k, b: c.b, c: c.c, points: c.points.map(p => ({ x: p.x, y: p.y })) }; }
+function cloneBrain(b) { return JSON.parse(JSON.stringify(b)); }
+
+function ordinalCompare(a, b) {
+  a = a == null ? '' : a; b = b == null ? '' : b;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function findInput(brain, key) {
+  for (let i = 0; i < brain.inputs.length; i++) if (brain.inputs[i].key === key) return brain.inputs[i];
+  return null;
+}
+
+/* ---------- Curves ---------- */
+function normalize(axis, raw) {
+  if (axis == null) return DetMath.clamp01(raw);
+  if (!DetMath.isFinite(raw)) return 0;
+  const range = axis.max - axis.min;
+  if (!DetMath.isFinite(range) || range <= 0) return 0;
+  return DetMath.clamp01((raw - axis.min) / range);
+}
+
+function sortedPointOrder(pts) {
+  const n = pts == null ? 0 : pts.length;
+  const idx = [];
+  for (let i = 0; i < n; i++) idx.push(i);
+  for (let i = 1; i < n; i++) {
+    const cur = idx[i];
+    let j = i - 1;
+    while (j >= 0 && pts[idx[j]].x > pts[cur].x) { idx[j + 1] = idx[j]; j--; }
+    idx[j + 1] = cur;
+  }
+  return idx;
+}
+
+function evaluatePiecewise(pts, x) {
+  if (pts == null || pts.length === 0) return 0;
+  const order = sortedPointOrder(pts);
+  const n = order.length;
+  const first = pts[order[0]];
+  if (x <= first.x) return first.y;
+  const last = pts[order[n - 1]];
+  if (x >= last.x) return last.y;
+  for (let i = 1; i < n; i++) {
+    const a = pts[order[i - 1]];
+    const b = pts[order[i]];
+    if (x <= b.x) {
+      const span = b.x - a.x;
+      if (span <= 0) return b.y;
+      const t = (x - a.x) / span;
+      return a.y + (b.y - a.y) * t;
+    }
+  }
+  return last.y;
+}
+
+function evaluateCurve(cv, x) {
+  if (cv == null) return 0;
+  if (Number.isNaN(x)) return 0;
+  x = DetMath.clamp01(x);
+  let y;
+  switch (cv.type) {
+    case 'Linear': y = cv.m * x + cv.b; break;
+    case 'Quadratic': y = cv.m * DetMath.pow(x - cv.c, cv.k) + cv.b; break;
+    case 'Logistic': y = 1 / (1 + DetMath.exp(-cv.m * (x - cv.c))); break;
+    case 'Logit': { const xc = DetMath.clamp(x, 0.001, 0.999); y = 0.5 + cv.m * DetMath.log(xc / (1 - xc)) + cv.b; break; }
+    case 'Step': y = x >= cv.c ? 1 : 0; break;
+    case 'PiecewiseLinear': y = evaluatePiecewise(cv.points, x); break;
+    default: y = 0; break;
+  }
+  if (!DetMath.isFinite(y)) return 0;
+  return DetMath.clamp01(y);
+}
+
+function evaluateConsideration(c, normalizedInput) {
+  if (c == null) return 0;
+  let y = evaluateCurve(c.curve, normalizedInput);
+  if (c.invert) y = 1 - y;
+  return DetMath.clamp01(y);
+}
+
+/* ---------- Scoring ---------- */
+function compensationFactor(n) { if (n <= 0) return 0; return 1 - 1 / n; }
+
+function aggregate(mode, values, weights) {
+  const n = values == null ? 0 : values.length;
+  if (n === 0) return { value: 0, comp: 0 };
+  switch (mode) {
+    case 'CompensatedProduct': {
+      let prod = 1;
+      for (let i = 0; i < n; i++) prod *= values[i];
+      const mod = compensationFactor(n);
+      const makeUp = (1 - prod) * mod * prod;
+      return { value: DetMath.clamp01(prod + makeUp), comp: mod };
+    }
+    case 'WeightedAverage': {
+      let sum = 0, wsum = 0;
+      for (let i = 0; i < n; i++) {
+        let w = weights != null && i < weights.length ? weights[i] : 1;
+        if (!DetMath.isFinite(w) || w < 0) w = 0;
+        sum += values[i] * w;
+        wsum += w;
+      }
+      if (wsum <= 0) return { value: 0, comp: 0 };
+      return { value: DetMath.clamp01(sum / wsum), comp: 0 };
+    }
+    case 'GeometricMean': {
+      let prod = 1;
+      for (let i = 0; i < n; i++) prod *= values[i];
+      if (prod <= 0) return { value: 0, comp: 0 };
+      return { value: DetMath.clamp01(DetMath.pow(prod, 1 / n)), comp: 0 };
+    }
+    case 'MinBottleneck': {
+      let m = values[0];
+      for (let i = 1; i < n; i++) if (values[i] < m) m = values[i];
+      return { value: DetMath.clamp01(m), comp: 0 };
+    }
+    default: return { value: 0, comp: 0 };
+  }
+}
+
+function scoreAction(brain, action, index, board) {
+  const s = { actionId: action.id == null ? '' : action.id, name: action.name == null ? '' : action.name, actionIndex: index, considerations: [], aggregate: 0, compensationFactor: 0, baseWeight: action.baseWeight, momentum: 0, jitter: 0, finalScore: 0, onCooldown: false, cooldownRemaining: 0, belowThreshold: false, eligible: false, rank: 0 };
+  const vals = [], wts = [];
+  for (let i = 0; i < action.considerations.length; i++) {
+    const c = action.considerations[i];
+    const cs = { inputKey: c.inputKey == null ? '' : c.inputKey, rawValue: 0, normalizedInput: 0, curveOutput: 0, weight: c.weight, missing: false };
+    const axis = findInput(brain, c.inputKey);
+    if (axis == null || board == null || !Object.prototype.hasOwnProperty.call(board, c.inputKey)) {
+      cs.missing = axis == null;
+      cs.rawValue = axis == null ? 0 : axis.defaultValue;
+    } else {
+      cs.rawValue = board[c.inputKey];
+    }
+    cs.normalizedInput = normalize(axis, cs.rawValue);
+    cs.curveOutput = evaluateConsideration(c, cs.normalizedInput);
+    s.considerations.push(cs);
+    vals.push(cs.curveOutput);
+    wts.push(c.weight);
+  }
+  const agg = aggregate(action.aggregation, vals, wts);
+  s.aggregate = agg.value;
+  s.compensationFactor = agg.comp;
+  const bw = DetMath.isFinite(action.baseWeight) ? action.baseWeight : 0;
+  s.finalScore = s.aggregate * bw;
+  return s;
+}
+
+function compareRank(a, b) {
+  if (a.finalScore > b.finalScore) return -1;
+  if (a.finalScore < b.finalScore) return 1;
+  if (a.baseWeight > b.baseWeight) return -1;
+  if (a.baseWeight < b.baseWeight) return 1;
+  const c = ordinalCompare(a.actionId == null ? '' : a.actionId, b.actionId == null ? '' : b.actionId);
+  if (c !== 0) return c;
+  return a.actionIndex < b.actionIndex ? -1 : a.actionIndex > b.actionIndex ? 1 : 0;
+}
+
+function stableSort(list) {
+  for (let i = 1; i < list.length; i++) {
+    const cur = list[i];
+    let j = i - 1;
+    while (j >= 0 && compareRank(list[j], cur) > 0) { list[j + 1] = list[j]; j--; }
+    list[j + 1] = cur;
+  }
+}
+
+function evaluateDecision(brain, board, currentActionId, cooldownLookup, jitter) {
+  const result = { scores: [], winnerId: '', winnerIndex: -1, runnerUpId: '', winnerScore: 0, runnerUpScore: 0, margin: 0, hasWinner: false };
+  const eligible = [];
+  for (let i = 0; i < brain.actions.length; i++) {
+    const action = brain.actions[i];
+    const s = scoreAction(brain, action, i, board);
+    let momentum = 0;
+    if (currentActionId != null && currentActionId !== '' && currentActionId === action.id)
+      momentum = DetMath.isFinite(action.momentumBonus) ? action.momentumBonus : 0;
+    s.momentum = momentum;
+    const j = jitter != null && i < jitter.length ? jitter[i] : 0;
+    s.jitter = j;
+    let f = s.aggregate * (DetMath.isFinite(action.baseWeight) ? action.baseWeight : 0) + momentum + j;
+    if (!DetMath.isFinite(f)) f = 0;
+    if (f < 0) f = 0;
+    s.finalScore = f;
+    const cd = cooldownLookup != null ? cooldownLookup(action.id) : 0;
+    s.cooldownRemaining = cd;
+    s.onCooldown = cd > 0;
+    s.belowThreshold = f < action.minScoreThreshold;
+    s.eligible = !s.onCooldown && !s.belowThreshold;
+    result.scores.push(s);
+    if (s.eligible) eligible.push(s);
+  }
+  const order = result.scores.slice();
+  stableSort(order);
+  for (let i = 0; i < order.length; i++) order[i].rank = i + 1;
+  stableSort(eligible);
+  if (eligible.length > 0) {
+    result.hasWinner = true;
+    result.winnerId = eligible[0].actionId;
+    result.winnerIndex = eligible[0].actionIndex;
+    result.winnerScore = eligible[0].finalScore;
+    if (eligible.length > 1) {
+      result.runnerUpId = eligible[1].actionId;
+      result.runnerUpScore = eligible[1].finalScore;
+      result.margin = eligible[0].finalScore - eligible[1].finalScore;
+    } else {
+      result.runnerUpId = '';
+      result.runnerUpScore = 0;
+      result.margin = eligible[0].finalScore;
+    }
+  }
+  return result;
+}
+
+/* ---------- Simulator ---------- */
+function Mulberry32(seed) {
+  let state = seed >>> 0;
+  return {
+    nextUInt() {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+      t = (t ^ (t + Math.imul(t ^ (t >>> 7), t | 61))) >>> 0;
+      return (t ^ (t >>> 14)) >>> 0;
+    },
+    nextDouble() { return this.nextUInt() / 4294967296; }
+  };
+}
+
+function clampTicks(t) { if (t < 1) return 1; if (t > 500) return 500; return t; }
+
+function hasKey(board, key) { return key != null && Object.prototype.hasOwnProperty.call(board, key); }
+
+function createInitialBlackboard(brain) {
+  const bb = {};
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    if (ax.key == null || hasKey(bb, ax.key)) continue;
+    bb[ax.key] = ax.defaultValue;
+  }
+  if (brain.simulation) {
+    for (let i = 0; i < brain.simulation.initialValues.length; i++) {
+      const iv = brain.simulation.initialValues[i];
+      if (iv.key != null && findInput(brain, iv.key) != null) bb[iv.key] = iv.value;
+    }
+  }
+  clampBoard(brain, bb);
+  return bb;
+}
+
+function clampBoard(brain, bb) {
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    if (ax.key == null || !hasKey(bb, ax.key)) continue;
+    let v = bb[ax.key];
+    if (!DetMath.isFinite(v)) v = DetMath.isFinite(ax.defaultValue) ? ax.defaultValue : 0;
+    if (ax.clamp && DetMath.isFinite(ax.min) && DetMath.isFinite(ax.max) && ax.min < ax.max) v = DetMath.clamp(v, ax.min, ax.max);
+    bb[ax.key] = v;
+  }
+}
+
+function getCooldown(state, id) {
+  return id != null && Object.prototype.hasOwnProperty.call(state.cooldowns, id) ? state.cooldowns[id] : 0;
+}
+
+function stepTick(brain, state, rng) {
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    if (ax.key == null || !hasKey(state.board, ax.key)) continue;
+    if (ax.decayPerTick !== 0 && DetMath.isFinite(ax.decayPerTick)) state.board[ax.key] = state.board[ax.key] + ax.decayPerTick;
+  }
+  clampBoard(brain, state.board);
+
+  let jitter = null;
+  const amp = brain.simulation ? brain.simulation.noiseJitter : 0;
+  if (amp > 0 && DetMath.isFinite(amp) && rng != null) {
+    jitter = new Array(brain.actions.length);
+    for (let i = 0; i < jitter.length; i++) jitter[i] = (rng.nextDouble() * 2 - 1) * amp;
+  }
+
+  const decision = evaluateDecision(brain, state.board, state.currentActionId, id => getCooldown(state, id), jitter);
+
+  const keys = Object.keys(state.cooldowns);
+  keys.sort(ordinalCompare);
+  for (let i = 0; i < keys.length; i++) {
+    const v = state.cooldowns[keys[i]];
+    if (v > 0) state.cooldowns[keys[i]] = v - 1;
+  }
+
+  if (decision.hasWinner) {
+    const action = brain.actions[decision.winnerIndex];
+    for (let i = 0; i < action.inputEffects.length; i++) {
+      const ef = action.inputEffects[i];
+      if (ef.inputKey == null || findInput(brain, ef.inputKey) == null) continue;
+      if (!DetMath.isFinite(ef.delta)) continue;
+      if (ef.setAbsolute) state.board[ef.inputKey] = ef.delta;
+      else state.board[ef.inputKey] = (hasKey(state.board, ef.inputKey) ? state.board[ef.inputKey] : 0) + ef.delta;
+    }
+    clampBoard(brain, state.board);
+    if (action.cooldownTicks > 0 && action.id != null) state.cooldowns[action.id] = action.cooldownTicks;
+    state.currentActionId = action.id == null ? '' : action.id;
+  } else {
+    state.currentActionId = '';
+  }
+  return decision;
+}
+
+function simulate(brain) {
+  const sim = brain.simulation || { ticks: 80, seed: 1, noiseJitter: 0, initialValues: [] };
+  const ticks = clampTicks(sim.ticks);
+  const state = { board: createInitialBlackboard(brain), currentActionId: '', cooldowns: {} };
+  const rng = Mulberry32(sim.seed >>> 0);
+  const result = { ticks: [], actionStats: [], inputKeys: [], actionIds: [], switchCount: 0, thrashRate: 0, pingPongCount: 0, noActionTicks: 0, tickCount: 0 };
+  for (let i = 0; i < brain.inputs.length; i++) result.inputKeys.push(brain.inputs[i].key == null ? '' : brain.inputs[i].key);
+  for (let i = 0; i < brain.actions.length; i++) result.actionIds.push(brain.actions[i].id == null ? '' : brain.actions[i].id);
+
+  let prevWinner = null;
+  const winners = [];
+  for (let t = 0; t < ticks; t++) {
+    const decision = stepTick(brain, state, rng);
+    const rec = { tick: t, inputs: [], normalizedInputs: [], scores: [], winnerId: '', runnerUpId: '', winnerScore: 0, runnerUpScore: 0, margin: 0, cooldowns: [], switched: false, decision };
+    for (let i = 0; i < brain.inputs.length; i++) {
+      const ax = brain.inputs[i];
+      const v = ax.key != null && hasKey(state.board, ax.key) ? state.board[ax.key] : 0;
+      rec.inputs.push(v);
+      rec.normalizedInputs.push(normalize(ax, v));
+    }
+    for (let i = 0; i < decision.scores.length; i++) rec.scores.push(decision.scores[i].finalScore);
+    for (let i = 0; i < brain.actions.length; i++) rec.cooldowns.push(getCooldown(state, brain.actions[i].id));
+    rec.winnerId = decision.hasWinner ? decision.winnerId : '';
+    rec.runnerUpId = decision.runnerUpId;
+    rec.winnerScore = decision.winnerScore;
+    rec.runnerUpScore = decision.runnerUpScore;
+    rec.margin = decision.margin;
+    if (!decision.hasWinner) result.noActionTicks++;
+    if (prevWinner !== null && prevWinner !== rec.winnerId) { rec.switched = true; result.switchCount++; }
+    prevWinner = rec.winnerId;
+    winners.push(rec.winnerId);
+    result.ticks.push(rec);
+  }
+  result.tickCount = ticks;
+  result.thrashRate = ticks > 1 ? result.switchCount / (ticks - 1) : 0;
+  for (let i = 2; i < winners.length; i++) {
+    if (winners[i] === winners[i - 2] && winners[i] !== winners[i - 1]) result.pingPongCount++;
+  }
+  for (let a = 0; a < brain.actions.length; a++) {
+    const id = brain.actions[a].id == null ? '' : brain.actions[a].id;
+    const st = { actionId: id, executions: 0, share: 0, longestStarvation: 0, currentStarvationTail: 0 };
+    let gap = 0;
+    for (let t = 0; t < winners.length; t++) {
+      const rec = result.ticks[t];
+      if (rec.decision.hasWinner && rec.decision.winnerIndex === a && rec.winnerId === id) {
+        st.executions++;
+        if (gap > st.longestStarvation) st.longestStarvation = gap;
+        gap = 0;
+      } else gap++;
+    }
+    st.currentStarvationTail = gap;
+    if (gap > st.longestStarvation) st.longestStarvation = gap;
+    st.share = ticks > 0 ? st.executions / ticks : 0;
+    result.actionStats.push(st);
+  }
+  return result;
+}
+
+/* ---------- Auditor ---------- */
+const RULE_NAMES = ['', 'Duplicate or empty IDs', 'Invalid input range or curve parameter', 'Missing input reference', 'Action with zero considerations', 'Dead consideration', 'Unreachable or starved action', 'Dominant monopoly action', 'Action thrashing / ping-pong', 'Unbounded blackboard drift', 'Missing safe fallback'];
+
+function isBlank(s) {
+  if (s == null) return true;
+  for (const ch of s) if (!/\s/.test(ch) && !(ch.charCodeAt(0) >= 0x09 && ch.charCodeAt(0) <= 0x0d) && !(ch.charCodeAt(0) >= 0x1c && ch.charCodeAt(0) <= 0x1f) && ch.charCodeAt(0) !== 0x85) return false;
+  return true;
+}
+
+function audit(brain) {
+  const report = { findings: [], errors: 0, warnings: 0, infos: 0, simulation: null };
+  if (brain == null) return report;
+  const add = (rule, sev, target, msg) => report.findings.push({ rule, ruleName: RULE_NAMES[rule], severity: sev, target: target == null ? '' : target, message: msg });
+  const F = formatDouble;
+
+  const seenIn = new Set();
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const k = brain.inputs[i].key;
+    if (isBlank(k)) add(1, 'Error', 'input#' + i, 'Input at index ' + i + ' has an empty key.');
+    else if (seenIn.has(k)) add(1, 'Error', k, "Duplicate input key '" + k + "'.");
+    else seenIn.add(k);
+  }
+  const seenAc = new Set();
+  for (let i = 0; i < brain.actions.length; i++) {
+    const k = brain.actions[i].id;
+    if (isBlank(k)) add(1, 'Error', 'action#' + i, 'Action at index ' + i + ' has an empty id.');
+    else if (seenAc.has(k)) add(1, 'Error', k, "Duplicate action id '" + k + "'.");
+    else seenAc.add(k);
+  }
+
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    const k = ax.key == null ? '' : ax.key;
+    if (!DetMath.isFinite(ax.min) || !DetMath.isFinite(ax.max) || ax.min >= ax.max)
+      add(2, 'Error', k, "Input '" + k + "' has invalid range min=" + F(ax.min) + ", max=" + F(ax.max) + " (requires min < max).");
+    if (!DetMath.isFinite(ax.defaultValue)) add(2, 'Error', k, "Input '" + k + "' has a non-finite default value.");
+    if (!DetMath.isFinite(ax.decayPerTick)) add(2, 'Error', k, "Input '" + k + "' has a non-finite decayPerTick.");
+  }
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    const id = ac.id == null ? '' : ac.id;
+    if (!DetMath.isFinite(ac.baseWeight) || !DetMath.isFinite(ac.minScoreThreshold) || !DetMath.isFinite(ac.momentumBonus))
+      add(2, 'Error', id, "Action '" + id + "' has a non-finite baseWeight, minScoreThreshold or momentumBonus.");
+    if (ac.cooldownTicks < 0) add(2, 'Warning', id, "Action '" + id + "' has a negative cooldownTicks.");
+    for (let c = 0; c < ac.considerations.length; c++) {
+      const con = ac.considerations[c];
+      const cv = con.curve;
+      const tgt = id + '[' + c + ']';
+      if (cv == null) { add(2, 'Error', tgt, 'Consideration ' + c + " of action '" + id + "' has no curve."); continue; }
+      if (!DetMath.isFinite(cv.m) || !DetMath.isFinite(cv.k) || !DetMath.isFinite(cv.b) || !DetMath.isFinite(cv.c) || !DetMath.isFinite(con.weight))
+        add(2, 'Error', tgt, 'Consideration ' + c + " of action '" + id + "' has a NaN/Infinity curve parameter or weight.");
+      for (let p = 0; p < cv.points.length; p++)
+        if (!DetMath.isFinite(cv.points[p].x) || !DetMath.isFinite(cv.points[p].y))
+          add(2, 'Error', tgt, 'Consideration ' + c + " of action '" + id + "' has a non-finite piecewise point.");
+    }
+    for (let e = 0; e < ac.inputEffects.length; e++)
+      if (!DetMath.isFinite(ac.inputEffects[e].delta)) add(2, 'Error', id, "Action '" + id + "' has a non-finite input effect.");
+  }
+
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    const id = ac.id == null ? '' : ac.id;
+    for (let c = 0; c < ac.considerations.length; c++) {
+      const key = ac.considerations[c].inputKey;
+      if (key == null || findInput(brain, key) == null)
+        add(3, 'Error', id + '[' + c + ']', 'Consideration ' + c + " of action '" + id + "' references missing input '" + (key == null ? '' : key) + "'.");
+    }
+    for (let e = 0; e < ac.inputEffects.length; e++) {
+      const key = ac.inputEffects[e].inputKey;
+      if (key == null || findInput(brain, key) == null)
+        add(3, 'Warning', id, "Input effect of action '" + id + "' references missing input '" + (key == null ? '' : key) + "'.");
+    }
+  }
+
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    if (ac.considerations.length === 0)
+      add(4, 'Warning', ac.id == null ? '' : ac.id, "Action '" + (ac.id == null ? '' : ac.id) + "' has zero considerations (constant score 0; it can never win unless it is the only eligible action with a positive score).");
+  }
+
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    for (let c = 0; c < ac.considerations.length; c++) {
+      const con = ac.considerations[c];
+      let dead = true;
+      for (let s = 0; s <= 20; s++) {
+        const y = evaluateConsideration(con, s / 20);
+        if (y > 1e-9) { dead = false; break; }
+      }
+      if (dead) {
+        const mult = ac.aggregation === 'CompensatedProduct' || ac.aggregation === 'GeometricMean' || ac.aggregation === 'MinBottleneck';
+        add(5, 'Warning', (ac.id == null ? '' : ac.id) + '[' + c + ']', 'Consideration ' + c + " ('" + (con.inputKey == null ? '' : con.inputKey) + "') of action '" + (ac.id == null ? '' : ac.id) + "' outputs 0 across [0,1]" + (mult ? ' and kills the action score.' : '.'));
+      }
+    }
+  }
+
+  const sim = simulate(brain);
+  report.simulation = sim;
+  const ticks = sim.tickCount;
+
+  for (let a = 0; a < brain.actions.length; a++) {
+    const st = sim.actionStats[a];
+    if (st.executions === 0) {
+      let alwaysBelow = true;
+      for (let t = 0; t < sim.ticks.length; t++) if (!sim.ticks[t].decision.scores[a].belowThreshold) { alwaysBelow = false; break; }
+      const why = alwaysBelow ? 'always scored below its minScoreThreshold' : 'never won selection';
+      add(6, 'Warning', st.actionId, "Action '" + st.actionId + "' is unreachable/starved: 0 executions over " + ticks + ' ticks (' + why + ').');
+    }
+  }
+  for (let a = 0; a < brain.actions.length; a++) {
+    const st = sim.actionStats[a];
+    if (st.share > 0.70) add(7, 'Warning', st.actionId, "Action '" + st.actionId + "' dominates: executed on " + F(st.share * 100) + '% of ' + ticks + ' ticks (> 70%).');
+  }
+  const denom = ticks - 1;
+  const pingRate = denom > 0 ? sim.pingPongCount / denom : 0;
+  if (sim.pingPongCount >= 3 && pingRate > 0.25)
+    add(8, 'Warning', brain.id == null ? '' : brain.id, 'Thrashing detected: ' + sim.pingPongCount + ' ping-pong reversals (A-B-A) over ' + ticks + ' ticks (' + F(pingRate * 100) + '% of transitions); add or raise momentumBonus / cooldowns.');
+
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    if (!DetMath.isFinite(ax.min) || !DetMath.isFinite(ax.max) || ax.min >= ax.max) continue;
+    let pinned = 0;
+    for (let t = 0; t < sim.ticks.length; t++) {
+      const v = sim.ticks[t].inputs[i];
+      if (v === ax.min || v === ax.max) pinned++;
+    }
+    const share = ticks > 0 ? pinned / ticks : 0;
+    if (share > 0.80) add(9, 'Warning', ax.key == null ? '' : ax.key, "Input '" + (ax.key == null ? '' : ax.key) + "' is pinned at its min/max for " + F(share * 100) + '% of ' + ticks + ' ticks (> 80%).');
+  }
+
+  if (sim.noActionTicks > 0)
+    add(10, sim.noActionTicks === ticks ? 'Error' : 'Warning', brain.id == null ? '' : brain.id, 'No action passed minScoreThreshold/cooldown on ' + sim.noActionTicks + ' of ' + ticks + ' ticks; add a safe fallback action with a low threshold.');
+
+  for (const f of report.findings) {
+    if (f.severity === 'Error') report.errors++;
+    else if (f.severity === 'Warning') report.warnings++;
+    else report.infos++;
+  }
+  return report;
+}
+
+/* ---------- Serialization ---------- */
+function escapeJsonString(s) {
+  if (s == null) return '';
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    const code = s.charCodeAt(i);
+    switch (ch) {
+      case '"': out += '\\"'; break;
+      case '\\': out += '\\\\'; break;
+      case '\b': out += '\\b'; break;
+      case '\f': out += '\\f'; break;
+      case '\n': out += '\\n'; break;
+      case '\r': out += '\\r'; break;
+      case '\t': out += '\\t'; break;
+      default:
+        if (code < 0x20) out += '\\u' + code.toString(16).padStart(4, '0');
+        else out += ch;
+    }
+  }
+  return out;
+}
+function Q(s) { return '"' + escapeJsonString(s) + '"'; }
+
+function toJson(brain) {
+  let sb = '';
+  sb += '{\n';
+  sb += '  "actions": [';
+  if (brain.actions.length === 0) sb += ']';
+  else {
+    sb += '\n';
+    for (let a = 0; a < brain.actions.length; a++) {
+      const ac = brain.actions[a];
+      sb += '    {\n';
+      sb += '      "aggregation": ' + Q(ac.aggregation) + ',\n';
+      sb += '      "baseWeight": ' + jsonNumber(ac.baseWeight) + ',\n';
+      sb += '      "considerations": [';
+      if (ac.considerations.length === 0) sb += ']';
+      else {
+        sb += '\n';
+        for (let c = 0; c < ac.considerations.length; c++) {
+          const con = ac.considerations[c];
+          const cv = con.curve || curve('Linear');
+          sb += '        {\n';
+          sb += '          "curve": {\n';
+          sb += '            "b": ' + jsonNumber(cv.b) + ',\n';
+          sb += '            "c": ' + jsonNumber(cv.c) + ',\n';
+          sb += '            "k": ' + jsonNumber(cv.k) + ',\n';
+          sb += '            "m": ' + jsonNumber(cv.m) + ',\n';
+          sb += '            "points": [';
+          if (cv.points.length === 0) sb += ']';
+          else {
+            sb += '\n';
+            for (let p = 0; p < cv.points.length; p++) {
+              sb += '              { "x": ' + jsonNumber(cv.points[p].x) + ', "y": ' + jsonNumber(cv.points[p].y) + ' }';
+              sb += p + 1 < cv.points.length ? ',\n' : '\n';
+            }
+            sb += '            ]';
+          }
+          sb += ',\n';
+          sb += '            "type": ' + Q(cv.type) + '\n';
+          sb += '          },\n';
+          sb += '          "inputKey": ' + Q(con.inputKey) + ',\n';
+          sb += '          "invert": ' + (con.invert ? 'true' : 'false') + ',\n';
+          sb += '          "weight": ' + jsonNumber(con.weight) + '\n';
+          sb += '        }';
+          sb += c + 1 < ac.considerations.length ? ',\n' : '\n';
+        }
+        sb += '      ]';
+      }
+      sb += ',\n';
+      sb += '      "cooldownTicks": ' + String(ac.cooldownTicks) + ',\n';
+      sb += '      "id": ' + Q(ac.id) + ',\n';
+      sb += '      "inputEffects": [';
+      if (ac.inputEffects.length === 0) sb += ']';
+      else {
+        sb += '\n';
+        for (let e = 0; e < ac.inputEffects.length; e++) {
+          const ef = ac.inputEffects[e];
+          sb += '        { "delta": ' + jsonNumber(ef.delta) + ', "inputKey": ' + Q(ef.inputKey) + ', "setAbsolute": ' + (ef.setAbsolute ? 'true' : 'false') + ' }';
+          sb += e + 1 < ac.inputEffects.length ? ',\n' : '\n';
+        }
+        sb += '      ]';
+      }
+      sb += ',\n';
+      sb += '      "minScoreThreshold": ' + jsonNumber(ac.minScoreThreshold) + ',\n';
+      sb += '      "momentumBonus": ' + jsonNumber(ac.momentumBonus) + ',\n';
+      sb += '      "name": ' + Q(ac.name) + '\n';
+      sb += '    }';
+      sb += a + 1 < brain.actions.length ? ',\n' : '\n';
+    }
+    sb += '  ]';
+  }
+  sb += ',\n';
+  sb += '  "description": ' + Q(brain.description) + ',\n';
+  sb += '  "id": ' + Q(brain.id) + ',\n';
+  sb += '  "inputs": [';
+  if (brain.inputs.length === 0) sb += ']';
+  else {
+    sb += '\n';
+    for (let i = 0; i < brain.inputs.length; i++) {
+      const ax = brain.inputs[i];
+      sb += '    {\n';
+      sb += '      "clamp": ' + (ax.clamp ? 'true' : 'false') + ',\n';
+      sb += '      "decayPerTick": ' + jsonNumber(ax.decayPerTick) + ',\n';
+      sb += '      "defaultValue": ' + jsonNumber(ax.defaultValue) + ',\n';
+      sb += '      "key": ' + Q(ax.key) + ',\n';
+      sb += '      "max": ' + jsonNumber(ax.max) + ',\n';
+      sb += '      "min": ' + jsonNumber(ax.min) + ',\n';
+      sb += '      "name": ' + Q(ax.name) + '\n';
+      sb += '    }';
+      sb += i + 1 < brain.inputs.length ? ',\n' : '\n';
+    }
+    sb += '  ]';
+  }
+  sb += ',\n';
+  sb += '  "name": ' + Q(brain.name) + ',\n';
+  const sim = brain.simulation || { ticks: 80, seed: 1, noiseJitter: 0, initialValues: [] };
+  sb += '  "simulation": {\n';
+  sb += '    "initialValues": [';
+  if (sim.initialValues.length === 0) sb += ']';
+  else {
+    sb += '\n';
+    for (let i = 0; i < sim.initialValues.length; i++) {
+      sb += '      { "key": ' + Q(sim.initialValues[i].key) + ', "value": ' + jsonNumber(sim.initialValues[i].value) + ' }';
+      sb += i + 1 < sim.initialValues.length ? ',\n' : '\n';
+    }
+    sb += '    ]';
+  }
+  sb += ',\n';
+  sb += '    "noiseJitter": ' + jsonNumber(sim.noiseJitter) + ',\n';
+  sb += '    "seed": ' + String(sim.seed >>> 0) + ',\n';
+  sb += '    "ticks": ' + String(sim.ticks) + '\n';
+  sb += '  }\n';
+  sb += '}';
+  return sb;
+}
+
+function csvEscape(s) {
+  if (s == null) s = '';
+  const need = s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
+  if (!need) return s;
+  return '"' + s.split('"').join('""') + '"';
+}
+
+function toCsv(brain) {
+  let sb = 'record,actionId,index,key,name,a,b,c,d,e,f\r\n';
+  const row = (...cells) => { sb += cells.map(csvEscape).join(',') + '\r\n'; };
+  const sim = brain.simulation || { ticks: 80, seed: 1, noiseJitter: 0, initialValues: [] };
+  row('brain', '', '', brain.id, brain.name, brain.description, String(sim.ticks), String(sim.seed >>> 0), formatDouble(sim.noiseJitter), '', '');
+  for (let i = 0; i < sim.initialValues.length; i++)
+    row('initial', '', String(i), sim.initialValues[i].key, '', formatDouble(sim.initialValues[i].value), '', '', '', '', '');
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    row('input', '', String(i), ax.key, ax.name, formatDouble(ax.min), formatDouble(ax.max), formatDouble(ax.defaultValue), formatDouble(ax.decayPerTick), ax.clamp ? 'true' : 'false', '');
+  }
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    row('action', ac.id, String(a), '', ac.name, formatDouble(ac.baseWeight), String(ac.cooldownTicks), formatDouble(ac.minScoreThreshold), formatDouble(ac.momentumBonus), ac.aggregation, '');
+    for (let c = 0; c < ac.considerations.length; c++) {
+      const con = ac.considerations[c];
+      const cv = con.curve || curve('Linear');
+      row('consideration', ac.id, String(c), con.inputKey, cv.type, formatDouble(cv.m), formatDouble(cv.k), formatDouble(cv.b), formatDouble(cv.c), con.invert ? 'true' : 'false', formatDouble(con.weight));
+      for (let p = 0; p < cv.points.length; p++)
+        row('point', ac.id, String(c), String(p), '', formatDouble(cv.points[p].x), formatDouble(cv.points[p].y), '', '', '', '');
+    }
+    for (let e = 0; e < ac.inputEffects.length; e++) {
+      const ef = ac.inputEffects[e];
+      row('effect', ac.id, String(e), ef.inputKey, '', formatDouble(ef.delta), ef.setAbsolute ? 'true' : 'false', '', '', '', '');
+    }
+  }
+  return sb;
+}
+
+function lit(v) {
+  const s = formatDouble(v);
+  if (s === 'NaN') return 'double.NaN';
+  if (s === 'Infinity') return 'double.PositiveInfinity';
+  if (s === '-Infinity') return 'double.NegativeInfinity';
+  return s;
+}
+function CS(s) { return '"' + escapeJsonString(s) + '"'; }
+
+function toCSharp(brain, className) {
+  if (className == null || className === '') className = 'GeneratedUtilityBrain';
+  let sb = '';
+  sb += '// Auto-generated by UtilityAI Pro v1.0 — Zhang Jun Wen — https://junwen0521.itch.io/\n';
+  sb += '// Brain: ' + (brain.name == null ? '' : brain.name).split('\r').join(' ').split('\n').join(' ') + '\n';
+  sb += 'using UtilityAIPro.Core;\n\n';
+  sb += 'namespace UtilityAIPro.Generated\n{\n';
+  sb += '    public static class ' + className + '\n    {\n';
+  sb += '        public static UtilityBrain Create()\n        {\n';
+  sb += '            var brain = new UtilityBrain\n            {\n';
+  sb += '                Id = ' + CS(brain.id) + ',\n';
+  sb += '                Name = ' + CS(brain.name) + ',\n';
+  sb += '                Description = ' + CS(brain.description) + '\n';
+  sb += '            };\n';
+  const sim = brain.simulation || { ticks: 80, seed: 1, noiseJitter: 0, initialValues: [] };
+  sb += '            brain.Simulation.Ticks = ' + String(sim.ticks) + ';\n';
+  sb += '            brain.Simulation.Seed = ' + String(sim.seed >>> 0) + 'u;\n';
+  sb += '            brain.Simulation.NoiseJitter = ' + lit(sim.noiseJitter) + ';\n';
+  for (let i = 0; i < sim.initialValues.length; i++)
+    sb += '            brain.Simulation.InitialValues.Add(new InitialValue(' + CS(sim.initialValues[i].key) + ', ' + lit(sim.initialValues[i].value) + '));\n';
+  for (let i = 0; i < brain.inputs.length; i++) {
+    const ax = brain.inputs[i];
+    sb += '            brain.Inputs.Add(new InputAxis(' + CS(ax.key) + ', ' + CS(ax.name) + ', ' + lit(ax.min) + ', ' + lit(ax.max) + ', ' + lit(ax.defaultValue) + ', ' + lit(ax.decayPerTick) + ', ' + (ax.clamp ? 'true' : 'false') + '));\n';
+  }
+  for (let a = 0; a < brain.actions.length; a++) {
+    const ac = brain.actions[a];
+    const v = 'action' + a;
+    sb += '            var ' + v + ' = new UtilityAction\n            {\n';
+    sb += '                Id = ' + CS(ac.id) + ',\n';
+    sb += '                Name = ' + CS(ac.name) + ',\n';
+    sb += '                BaseWeight = ' + lit(ac.baseWeight) + ',\n';
+    sb += '                CooldownTicks = ' + String(ac.cooldownTicks) + ',\n';
+    sb += '                MinScoreThreshold = ' + lit(ac.minScoreThreshold) + ',\n';
+    sb += '                MomentumBonus = ' + lit(ac.momentumBonus) + ',\n';
+    sb += '                Aggregation = AggregationMode.' + ac.aggregation + '\n';
+    sb += '            };\n';
+    for (let c = 0; c < ac.considerations.length; c++) {
+      const con = ac.considerations[c];
+      const cv = con.curve || curve('Linear');
+      const cvv = v + 'Curve' + c;
+      sb += '            var ' + cvv + ' = new ResponseCurve { Type = CurveType.' + cv.type + ', M = ' + lit(cv.m) + ', K = ' + lit(cv.k) + ', B = ' + lit(cv.b) + ', C = ' + lit(cv.c) + ' };\n';
+      for (let p = 0; p < cv.points.length; p++)
+        sb += '            ' + cvv + '.Points.Add(new CurvePoint(' + lit(cv.points[p].x) + ', ' + lit(cv.points[p].y) + '));\n';
+      sb += '            ' + v + '.Considerations.Add(new Consideration(' + CS(con.inputKey) + ', ' + cvv + ', ' + (con.invert ? 'true' : 'false') + ', ' + lit(con.weight) + '));\n';
+    }
+    for (let e = 0; e < ac.inputEffects.length; e++) {
+      const ef = ac.inputEffects[e];
+      sb += '            ' + v + '.InputEffects.Add(new InputEffect(' + CS(ef.inputKey) + ', ' + lit(ef.delta) + ', ' + (ef.setAbsolute ? 'true' : 'false') + '));\n';
+    }
+    sb += '            brain.Actions.Add(' + v + ');\n';
+  }
+  sb += '            return brain;\n';
+  sb += '        }\n    }\n}\n';
+  return sb;
+}
+
+function fromJson(text) {
+  const o = JSON.parse(text);
+  const num = (v, d) => typeof v === 'number' ? v : (v === 'NaN' ? NaN : v === 'Infinity' ? Infinity : v === '-Infinity' ? -Infinity : d);
+  const str = (v, d) => typeof v === 'string' ? v : d;
+  const bool = (v, d) => typeof v === 'boolean' ? v : d;
+  const brain = { id: str(o.id, ''), name: str(o.name, ''), description: str(o.description, ''), inputs: [], actions: [], simulation: { ticks: 80, seed: 1, noiseJitter: 0, initialValues: [] } };
+  for (const iv of (Array.isArray(o.inputs) ? o.inputs : [])) {
+    brain.inputs.push({ key: str(iv.key, ''), name: str(iv.name, ''), min: num(iv.min, 0), max: num(iv.max, 1), defaultValue: num(iv.defaultValue, 0), decayPerTick: num(iv.decayPerTick, 0), clamp: bool(iv.clamp, true) });
+  }
+  for (const av of (Array.isArray(o.actions) ? o.actions : [])) {
+    const ac = { id: str(av.id, ''), name: str(av.name, ''), baseWeight: num(av.baseWeight, 1), cooldownTicks: Math.trunc(num(av.cooldownTicks, 0)), minScoreThreshold: num(av.minScoreThreshold, 0), momentumBonus: num(av.momentumBonus, 0), aggregation: AGGREGATIONS.includes(av.aggregation) ? av.aggregation : 'CompensatedProduct', considerations: [], inputEffects: [] };
+    for (const cvv of (Array.isArray(av.considerations) ? av.considerations : [])) {
+      const c = cvv.curve && typeof cvv.curve === 'object' ? cvv.curve : {};
+      const rc = { type: CURVE_TYPES.includes(c.type) ? c.type : 'Linear', m: num(c.m, 1), k: num(c.k, 1), b: num(c.b, 0), c: num(c.c, 0.5), points: [] };
+      for (const p of (Array.isArray(c.points) ? c.points : [])) rc.points.push({ x: num(p.x, 0), y: num(p.y, 0) });
+      ac.considerations.push({ inputKey: str(cvv.inputKey, ''), invert: bool(cvv.invert, false), weight: num(cvv.weight, 1), curve: rc });
+    }
+    for (const e of (Array.isArray(av.inputEffects) ? av.inputEffects : [])) ac.inputEffects.push({ inputKey: str(e.inputKey, ''), delta: num(e.delta, 0), setAbsolute: bool(e.setAbsolute, false) });
+    brain.actions.push(ac);
+  }
+  if (o.simulation && typeof o.simulation === 'object') {
+    brain.simulation.ticks = Math.trunc(num(o.simulation.ticks, 80));
+    brain.simulation.seed = num(o.simulation.seed, 1) >>> 0;
+    brain.simulation.noiseJitter = num(o.simulation.noiseJitter, 0);
+    for (const iv of (Array.isArray(o.simulation.initialValues) ? o.simulation.initialValues : [])) brain.simulation.initialValues.push({ key: str(iv.key, ''), value: num(iv.value, 0) });
+  }
+  return brain;
+}
+
+/* ---------- Presets (generated from UtilityPresets.cs canonical JSON) ---------- */
+const PRESET_DATA = {
+"colony-survivor": {
+  "actions": [
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 2,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "hunger",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.050000000000000003,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "stockpile",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 2,
+      "id": "eat",
+      "inputEffects": [
+        { "delta": -45, "inputKey": "hunger", "setAbsolute": false },
+        { "delta": -12, "inputKey": "stockpile", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.050000000000000003,
+      "name": "Eat"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 2,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "energy",
+          "invert": true,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 3,
+      "id": "sleep",
+      "inputEffects": [
+        { "delta": 22, "inputKey": "energy", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.12,
+      "name": "Sleep"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 0.90000000000000002,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.45000000000000001,
+            "k": 1,
+            "m": -9,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "sanity",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 2,
+      "id": "relax",
+      "inputEffects": [
+        { "delta": 25, "inputKey": "sanity", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.080000000000000002,
+      "name": "Relax"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1.2,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.59999999999999998,
+            "k": 1,
+            "m": 14,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "threat",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 1,
+      "id": "flee",
+      "inputEffects": [
+        { "delta": -35, "inputKey": "threat", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.20000000000000001,
+      "momentumBonus": 0.10000000000000001,
+      "name": "Flee"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 0.90000000000000002,
+      "considerations": [
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -1,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "stockpile",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0.40000000000000002,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.59999999999999998,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "energy",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 1,
+      "id": "haul",
+      "inputEffects": [
+        { "delta": 18, "inputKey": "stockpile", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.059999999999999998,
+      "name": "Haul"
+    },
+    {
+      "aggregation": "WeightedAverage",
+      "baseWeight": 0.25,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0.10000000000000001,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.40000000000000002,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "energy",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -0.5,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "hunger",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 0,
+      "id": "work",
+      "inputEffects": [
+        { "delta": 4, "inputKey": "stockpile", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0,
+      "momentumBonus": 0.040000000000000001,
+      "name": "Work"
+    }
+  ],
+  "description": "Hunger, Energy, Sanity, Threat and Stockpile drive Eat, Sleep, Relax, Flee, Haul and Work.",
+  "id": "colony-survivor",
+  "inputs": [
+    {
+      "clamp": true,
+      "decayPerTick": 3.5,
+      "defaultValue": 30,
+      "key": "hunger",
+      "max": 100,
+      "min": 0,
+      "name": "Hunger"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -2,
+      "defaultValue": 80,
+      "key": "energy",
+      "max": 100,
+      "min": 0,
+      "name": "Energy"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -1.6000000000000001,
+      "defaultValue": 70,
+      "key": "sanity",
+      "max": 100,
+      "min": 0,
+      "name": "Sanity"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 1.5,
+      "defaultValue": 20,
+      "key": "threat",
+      "max": 100,
+      "min": 0,
+      "name": "Threat"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -0.59999999999999998,
+      "defaultValue": 40,
+      "key": "stockpile",
+      "max": 100,
+      "min": 0,
+      "name": "Stockpile"
+    }
+  ],
+  "name": "Colony Survivor",
+  "simulation": {
+    "initialValues": [],
+    "noiseJitter": 0,
+    "seed": 7,
+    "ticks": 120
+  }
+},
+"stealth-guard": {
+  "actions": [
+    {
+      "aggregation": "WeightedAverage",
+      "baseWeight": 0.5,
+      "considerations": [
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -0.80000000000000004,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "alertness",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 0,
+      "id": "patrol",
+      "inputEffects": [
+        { "delta": -4, "inputKey": "alertness", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0,
+      "momentumBonus": 0.050000000000000003,
+      "name": "Patrol"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.5,
+            "k": 1,
+            "m": 1,
+            "points": [
+              { "x": 0, "y": 0 },
+              { "x": 0.25, "y": 0.29999999999999999 },
+              { "x": 0.59999999999999998, "y": 0.90000000000000002 },
+              { "x": 1, "y": 0.59999999999999998 }
+            ],
+            "type": "PiecewiseLinear"
+          },
+          "inputKey": "alertness",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 2,
+      "id": "investigate",
+      "inputEffects": [
+        { "delta": 6, "inputKey": "alertness", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.080000000000000002,
+      "name": "Investigate"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.75,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "alertness",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -0.59999999999999998,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "health",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 12,
+      "id": "call_backup",
+      "inputEffects": [
+        { "delta": -10, "inputKey": "alertness", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.20000000000000001,
+      "momentumBonus": 0,
+      "name": "CallBackup"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1.1000000000000001,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.40000000000000002,
+            "k": 1,
+            "m": 10,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "visibility",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 1.5,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "distance",
+          "invert": true,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.029999999999999999,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "ammo",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 0,
+      "id": "attack",
+      "inputEffects": [
+        { "delta": -2, "inputKey": "ammo", "setAbsolute": false },
+        { "delta": 3, "inputKey": "alertness", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.14999999999999999,
+      "momentumBonus": 0.10000000000000001,
+      "name": "Attack"
+    },
+    {
+      "aggregation": "GeometricMean",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -1,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "health",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0.20000000000000001,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.80000000000000004,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "visibility",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 2,
+      "id": "take_cover",
+      "inputEffects": [
+        { "delta": 3, "inputKey": "health", "setAbsolute": false },
+        { "delta": -0.29999999999999999, "inputKey": "visibility", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.14999999999999999,
+      "momentumBonus": 0.10000000000000001,
+      "name": "TakeCover"
+    },
+    {
+      "aggregation": "MinBottleneck",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 3,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "health",
+          "invert": true,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0.29999999999999999,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.69999999999999996,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "distance",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 6,
+      "id": "heal",
+      "inputEffects": [
+        { "delta": 40, "inputKey": "health", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.12,
+      "momentumBonus": 0.050000000000000003,
+      "name": "Heal"
+    }
+  ],
+  "description": "Alertness, Visibility, Ammo, Health and Distance drive Patrol, Investigate, CallBackup, Attack, TakeCover and Heal.",
+  "id": "stealth-guard",
+  "inputs": [
+    {
+      "clamp": true,
+      "decayPerTick": 3,
+      "defaultValue": 10,
+      "key": "alertness",
+      "max": 100,
+      "min": 0,
+      "name": "Alertness"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 0.02,
+      "defaultValue": 0.20000000000000001,
+      "key": "visibility",
+      "max": 1,
+      "min": 0,
+      "name": "Visibility"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 0,
+      "defaultValue": 24,
+      "key": "ammo",
+      "max": 30,
+      "min": 0,
+      "name": "Ammo"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -0.90000000000000002,
+      "defaultValue": 100,
+      "key": "health",
+      "max": 100,
+      "min": 0,
+      "name": "Health"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -0.80000000000000004,
+      "defaultValue": 40,
+      "key": "distance",
+      "max": 50,
+      "min": 0,
+      "name": "Distance"
+    }
+  ],
+  "name": "Stealth Guard",
+  "simulation": {
+    "initialValues": [],
+    "noiseJitter": 0,
+    "seed": 11,
+    "ticks": 100
+  }
+},
+"action-rpg-boss": {
+  "actions": [
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.34999999999999998,
+            "k": 1,
+            "m": -10,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "target_range",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0.20000000000000001,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.80000000000000004,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "stamina",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 1,
+      "id": "melee_combo",
+      "inputEffects": [
+        { "delta": -18, "inputKey": "stamina", "setAbsolute": false },
+        { "delta": -1, "inputKey": "target_range", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0,
+      "momentumBonus": 0.059999999999999998,
+      "name": "MeleeCombo"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.5,
+            "k": 1,
+            "m": 1,
+            "points": [
+              { "x": 0, "y": 0 },
+              { "x": 0.20000000000000001, "y": 0.20000000000000001 },
+              { "x": 0.5, "y": 1 },
+              { "x": 0.80000000000000004, "y": 0.5 },
+              { "x": 1, "y": 0.10000000000000001 }
+            ],
+            "type": "PiecewiseLinear"
+          },
+          "inputKey": "target_range",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.29999999999999999,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "stamina",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 4,
+      "id": "leap_slam",
+      "inputEffects": [
+        { "delta": -30, "inputKey": "stamina", "setAbsolute": false },
+        { "delta": -8, "inputKey": "target_range", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.10000000000000001,
+      "momentumBonus": 0,
+      "name": "LeapSlam"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 0.90000000000000002,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 2,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "stamina",
+          "invert": true,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 1,
+      "id": "shield_guard",
+      "inputEffects": [
+        { "delta": 20, "inputKey": "stamina", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0.10000000000000001,
+      "name": "ShieldGuard"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1.2,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.59999999999999998,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "phase_rage",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.5,
+            "k": 1,
+            "m": -0.12,
+            "points": [],
+            "type": "Logit"
+          },
+          "inputKey": "hp",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 10,
+      "id": "enrage_aoe",
+      "inputEffects": [
+        { "delta": -50, "inputKey": "phase_rage", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.34999999999999998,
+      "momentumBonus": 0,
+      "name": "EnrageAoE"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 3,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "hp",
+          "invert": true,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 3,
+      "id": "retreat",
+      "inputEffects": [
+        { "delta": 6, "inputKey": "target_range", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0,
+      "momentumBonus": 0.080000000000000002,
+      "name": "Retreat"
+    }
+  ],
+  "description": "HP, Stamina, TargetRange and PhaseRage drive MeleeCombo, LeapSlam, ShieldGuard, EnrageAoE and Retreat.",
+  "id": "action-rpg-boss",
+  "inputs": [
+    {
+      "clamp": true,
+      "decayPerTick": -14,
+      "defaultValue": 1000,
+      "key": "hp",
+      "max": 1000,
+      "min": 0,
+      "name": "HP"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 4,
+      "defaultValue": 90,
+      "key": "stamina",
+      "max": 100,
+      "min": 0,
+      "name": "Stamina"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 0.29999999999999999,
+      "defaultValue": 3,
+      "key": "target_range",
+      "max": 20,
+      "min": 0,
+      "name": "TargetRange"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 1.2,
+      "defaultValue": 0,
+      "key": "phase_rage",
+      "max": 100,
+      "min": 0,
+      "name": "PhaseRage"
+    }
+  ],
+  "name": "Action RPG Boss",
+  "simulation": {
+    "initialValues": [],
+    "noiseJitter": 0,
+    "seed": 3,
+    "ticks": 120
+  }
+},
+"tavern-npc": {
+  "actions": [
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0,
+            "k": 2,
+            "m": 1,
+            "points": [],
+            "type": "Quadratic"
+          },
+          "inputKey": "thirst",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.050000000000000003,
+            "k": 1,
+            "m": 1,
+            "points": [],
+            "type": "Step"
+          },
+          "inputKey": "gold",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 1,
+      "id": "drink",
+      "inputEffects": [
+        { "delta": -40, "inputKey": "thirst", "setAbsolute": false },
+        { "delta": -5, "inputKey": "gold", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.02,
+      "momentumBonus": 0.050000000000000003,
+      "name": "Drink"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 0.90000000000000002,
+      "considerations": [
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -1,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "social",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 0,
+      "id": "chat",
+      "inputEffects": [
+        { "delta": 18, "inputKey": "social", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0,
+      "momentumBonus": 0.080000000000000002,
+      "name": "Chat"
+    },
+    {
+      "aggregation": "GeometricMean",
+      "baseWeight": 0.80000000000000004,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.34999999999999998,
+            "k": 1,
+            "m": 8,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "gold",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 0.5,
+            "c": 0.5,
+            "k": 1,
+            "m": 0.5,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "social",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 3,
+      "id": "gamble",
+      "inputEffects": [
+        { "delta": -8, "inputKey": "gold", "setAbsolute": false },
+        { "delta": 6, "inputKey": "social", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.050000000000000003,
+      "momentumBonus": 0,
+      "name": "Gamble"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 0.80000000000000004,
+      "considerations": [
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -1,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "gold",
+          "invert": false,
+          "weight": 1
+        },
+        {
+          "curve": {
+            "b": 1,
+            "c": 0.5,
+            "k": 1,
+            "m": -0.69999999999999996,
+            "points": [],
+            "type": "Linear"
+          },
+          "inputKey": "fatigue",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 4,
+      "id": "work_shift",
+      "inputEffects": [
+        { "delta": 15, "inputKey": "gold", "setAbsolute": false },
+        { "delta": 10, "inputKey": "fatigue", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.10000000000000001,
+      "momentumBonus": 0.10000000000000001,
+      "name": "WorkShift"
+    },
+    {
+      "aggregation": "CompensatedProduct",
+      "baseWeight": 1,
+      "considerations": [
+        {
+          "curve": {
+            "b": 0,
+            "c": 0.75,
+            "k": 1,
+            "m": 12,
+            "points": [],
+            "type": "Logistic"
+          },
+          "inputKey": "fatigue",
+          "invert": false,
+          "weight": 1
+        }
+      ],
+      "cooldownTicks": 8,
+      "id": "go_home",
+      "inputEffects": [
+        { "delta": -70, "inputKey": "fatigue", "setAbsolute": false }
+      ],
+      "minScoreThreshold": 0.29999999999999999,
+      "momentumBonus": 0,
+      "name": "GoHome"
+    }
+  ],
+  "description": "Gold, Thirst, Fatigue and Social drive Drink, Chat, Gamble, WorkShift and GoHome.",
+  "id": "tavern-npc",
+  "inputs": [
+    {
+      "clamp": true,
+      "decayPerTick": 0,
+      "defaultValue": 60,
+      "key": "gold",
+      "max": 100,
+      "min": 0,
+      "name": "Gold"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 2.5,
+      "defaultValue": 20,
+      "key": "thirst",
+      "max": 100,
+      "min": 0,
+      "name": "Thirst"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": 1.1000000000000001,
+      "defaultValue": 10,
+      "key": "fatigue",
+      "max": 100,
+      "min": 0,
+      "name": "Fatigue"
+    },
+    {
+      "clamp": true,
+      "decayPerTick": -1.2,
+      "defaultValue": 50,
+      "key": "social",
+      "max": 100,
+      "min": 0,
+      "name": "Social"
+    }
+  ],
+  "name": "Tavern NPC",
+  "simulation": {
+    "initialValues": [],
+    "noiseJitter": 0,
+    "seed": 5,
+    "ticks": 100
+  }
+}
+}
+;
+const PRESET_IDS = ['colony-survivor', 'stealth-guard', 'action-rpg-boss', 'tavern-npc'];
+const PRESET_NAMES = ['Colony Survivor', 'Stealth Guard', 'Action RPG Boss', 'Tavern NPC'];
+function createPreset(id) {
+  const src = Object.prototype.hasOwnProperty.call(PRESET_DATA, id) ? PRESET_DATA[id] : PRESET_DATA['colony-survivor'];
+  return fromJson(JSON.stringify(src));
+}
+
+root.UtilityAIProEngine = {
+  CURVE_TYPES, AGGREGATIONS, PRESET_IDS, PRESET_NAMES,
+  DetMath, formatDouble, g17, normalize, evaluateCurve, evaluatePiecewise, evaluateConsideration,
+  compensationFactor, aggregate, scoreAction, evaluateDecision, compareRank,
+  Mulberry32, simulate, stepTick, createInitialBlackboard, clampTicks,
+  audit, toJson, toCsv, toCSharp, fromJson, createPreset, cloneBrain, findInput, Curves
+};
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* UtilityAI Pro v1.0 — HTML5 Studio UI.
+   Author/Support: Zhang Jun Wen — https://junwen0521.itch.io/ */
+(function () {
+'use strict';
+const E = window.UtilityAIProEngine;
+const LITE = !!window.__UAI_LITE__;
+const LITE_PRESETS = ['colony-survivor', 'stealth-guard'];
+const PALETTE = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#fb923c', '#22d3ee', '#a3e635'];
+
+const state = {
+  presetId: 'colony-survivor',
+  brain: E.createPreset('colony-survivor'),
+  sim: null,
+  audit: null,
+  board: null,
+  currentActionId: '',
+  curveAction: 0,
+  curveConsideration: 0,
+  selectedTick: 0,
+  exportFmt: 'csharp',
+  auditFilter: 'ALL',
+  showAllCurves: false
+};
+
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function f4(v) { return Number.isFinite(v) ? v.toFixed(4) : String(v); }
+function f2(v) { return Number.isFinite(v) ? v.toFixed(2) : String(v); }
+function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+
+function recompute() {
+  state.audit = E.audit(state.brain);
+  state.sim = state.audit.simulation;
+  if (state.selectedTick >= state.sim.ticks.length) state.selectedTick = Math.max(0, state.sim.ticks.length - 1);
+  renderAll();
+}
+
+function decisionNow() {
+  return E.evaluateDecision(state.brain, state.board, state.currentActionId, null, null);
+}
+
+function resetLiveBoard() {
+  state.board = E.createInitialBlackboard(state.brain);
+  state.currentActionId = '';
+}
+
+function renderAll() {
+  renderKpis();
+  renderInputs();
+  renderScores();
+  renderCurves();
+  renderTables();
+  renderSimulation();
+  renderAudit();
+  renderExport();
+}
+
+function renderKpis() {
+  const s = state.sim;
+  $('kpiInputs').textContent = state.brain.inputs.length;
+  $('kpiActions').textContent = state.brain.actions.length;
+  $('kpiSwitches').textContent = s.switchCount;
+  $('kpiErrors').textContent = state.audit.errors;
+  $('kpiWarnings').textContent = state.audit.warnings;
+}
+
+function renderInputs() {
+  const wrap = $('inputSliders');
+  let html = '';
+  state.brain.inputs.forEach((ax, i) => {
+    const v = Object.prototype.hasOwnProperty.call(state.board, ax.key) ? state.board[ax.key] : ax.defaultValue;
+    const step = (ax.max - ax.min) / 200 || 0.01;
+    html += '<div class="field"><label for="in_' + i + '">' + esc(ax.name || ax.key) + ': <strong>' + f2(v) + '</strong> <span class="mini">(norm ' + f2(E.normalize(ax, v)) + ')</span></label>' +
+      '<input type="range" id="in_' + i + '" data-key="' + esc(ax.key) + '" min="' + ax.min + '" max="' + ax.max + '" step="' + step + '" value="' + v + '"></div>';
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('input[type=range]').forEach(el => el.addEventListener('input', () => {
+    state.board[el.dataset.key] = Number(el.value);
+    renderInputs(); renderScores(); renderCurves();
+  }));
+}
+
+function renderScores() {
+  const d = decisionNow();
+  const order = d.scores.slice().sort((a, b) => a.rank - b.rank);
+  let html = '';
+  for (const s of order) {
+    const win = d.hasWinner && s.actionIndex === d.winnerIndex;
+    const pct = Math.max(0, Math.min(1, s.finalScore)) * 100;
+    const cons = s.considerations.map(c => esc(c.inputKey) + '=' + f2(c.curveOutput) + (c.missing ? ' (missing)' : '')).join(', ');
+    html += '<div class="score-row' + (win ? ' winner' : '') + (s.eligible ? '' : ' blocked') + '"><div class="nm">#' + s.rank + ' ' + esc(s.name || s.actionId) + (win ? ' ★' : '') + '</div>' +
+      '<div class="bar-wrap"><div class="bar" style="width:' + pct.toFixed(2) + '%"></div></div><div class="score-val">' + f4(s.finalScore) + '</div>' +
+      '<div class="score-detail">' + esc(state.brain.actions[s.actionIndex].aggregation) + ' agg ' + f4(s.aggregate) + (s.compensationFactor ? ' (mod ' + f4(s.compensationFactor) + ')' : '') + ' × w ' + f2(s.baseWeight) + (s.momentum ? ' + momentum ' + f2(s.momentum) : '') + (cons ? ' | ' + cons : '') + (s.belowThreshold ? ' | below threshold' : '') + '</div></div>';
+  }
+  $('scoreBars').innerHTML = html || '<div class="mini">No actions.</div>';
+  $('decisionLine').textContent = d.hasWinner ? ('Best action: ' + d.winnerId + ' (score ' + f4(d.winnerScore) + ', margin ' + f4(d.margin) + (d.runnerUpId ? ' over ' + d.runnerUpId : '') + ')') : 'No eligible action (fallback missing).';
+}
+
+function setupCurveSelectors() {
+  const aSel = $('curveActionSelect');
+  aSel.innerHTML = state.brain.actions.map((a, i) => '<option value="' + i + '">' + esc(a.name || a.id) + '</option>').join('');
+  if (state.curveAction >= state.brain.actions.length) state.curveAction = 0;
+  aSel.value = String(state.curveAction);
+  const act = state.brain.actions[state.curveAction];
+  const cSel = $('curveConsiderationSelect');
+  if (!act || act.considerations.length === 0) { cSel.innerHTML = '<option value="0">(none)</option>'; state.curveConsideration = 0; return; }
+  if (state.curveConsideration >= act.considerations.length) state.curveConsideration = 0;
+  cSel.innerHTML = act.considerations.map((c, i) => '<option value="' + i + '">' + i + ': ' + esc(c.inputKey) + '</option>').join('');
+  cSel.value = String(state.curveConsideration);
+}
+
+function selectedConsideration() {
+  const act = state.brain.actions[state.curveAction];
+  if (!act || !act.considerations[state.curveConsideration]) return null;
+  return act.considerations[state.curveConsideration];
+}
+
+function renderCurveParams() {
+  const con = selectedConsideration();
+  const box = $('curveParams');
+  if (!con) { box.innerHTML = '<div class="mini">No consideration selected.</div>'; return; }
+  const cv = con.curve;
+  $('curveTypeSelect').value = cv.type;
+  const ro = LITE ? ' disabled' : '';
+  let html = '';
+  const fields = [['m', 'm (slope)'], ['k', 'k (exponent)'], ['b', 'b (bias)'], ['c', 'c (center / threshold)']];
+  for (const [k, label] of fields) html += '<div class="field"><label>' + label + '</label><input type="number" step="0.05" data-p="' + k + '" value="' + cv[k] + '"' + ro + '></div>';
+  html += '<div class="field"><label><input type="checkbox" id="curveInvert"' + (con.invert ? ' checked' : '') + ro + '> Invert (1 − y)</label></div>';
+  if (cv.type === 'PiecewiseLinear') {
+    html += '<div class="field"><label>Control points (x:y, comma separated)</label><input type="text" id="curvePoints" value="' + esc(cv.points.map(p => p.x + ':' + p.y).join(', ')) + '"' + ro + '></div>';
+  }
+  box.innerHTML = html;
+  if (LITE) return;
+  box.querySelectorAll('input[data-p]').forEach(el => el.addEventListener('input', () => { cv[el.dataset.p] = num(el.value, 0); recompute(); }));
+  const inv = $('curveInvert'); if (inv) inv.addEventListener('change', () => { con.invert = inv.checked; recompute(); });
+  const pts = $('curvePoints');
+  if (pts) pts.addEventListener('change', () => {
+    const out = [];
+    for (const part of pts.value.split(',')) {
+      const xy = part.split(':');
+      if (xy.length === 2 && Number.isFinite(Number(xy[0])) && Number.isFinite(Number(xy[1]))) out.push({ x: Number(xy[0]), y: Number(xy[1]) });
+    }
+    cv.points = out; recompute();
+  });
+}
+
+function prepCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || cv.width, h = Math.round(w * cv.height / cv.width);
+  cv.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawCurveCanvas() {
+  const cv = $('curveCanvas');
+  const { ctx, w, h } = prepCanvas(cv);
+  const pad = 34;
+  ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#1e2d4a'; ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif'; ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const x = pad + (w - pad - 10) * g / 4, y = 10 + (h - pad - 10) * g / 4;
+    ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, h - pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - 10, y); ctx.stroke();
+    ctx.fillText((g / 4).toFixed(2), x - 10, h - pad + 14);
+    ctx.fillText((1 - g / 4).toFixed(2), 4, y + 3);
+  }
+  const X = x => pad + (w - pad - 10) * x;
+  const Y = y => 10 + (h - pad - 10) * (1 - y);
+  const act = state.brain.actions[state.curveAction];
+  const drawCon = (con, color, width) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    for (let s = 0; s <= 200; s++) { const x = s / 200; const y = E.evaluateConsideration(con, x); if (s === 0) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y)); }
+    ctx.stroke();
+  };
+  let legend = '';
+  if (state.showAllCurves && act) {
+    act.considerations.forEach((con, i) => { drawCon(con, PALETTE[i % PALETTE.length], i === state.curveConsideration ? 3 : 1.5); legend += '<span style="--c:' + PALETTE[i % PALETTE.length] + '">' + esc(con.inputKey) + ' (' + esc(con.curve.type) + (con.invert ? ', inverted' : '') + ')</span>'; });
+  }
+  // reference gallery of the 6 curve types when requested
+  const con = selectedConsideration();
+  if (con && !state.showAllCurves) { drawCon(con, '#38bdf8', 2.5); legend += '<span style="--c:#38bdf8">' + esc(con.inputKey) + ' — ' + esc(con.curve.type) + (con.invert ? ' (inverted)' : '') + '</span>'; }
+  if (con) {
+    const axis = E.findInput(state.brain, con.inputKey);
+    const raw = Object.prototype.hasOwnProperty.call(state.board, con.inputKey) ? state.board[con.inputKey] : (axis ? axis.defaultValue : 0);
+    const nx = E.normalize(axis, raw);
+    const ny = E.evaluateConsideration(con, nx);
+    ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(nx), 10); ctx.lineTo(X(nx), h - pad); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(X(nx), Y(ny), 5, 0, Math.PI * 2); ctx.fill();
+    legend += '<span style="--c:#f59e0b">live input ' + f2(nx) + ' → ' + f2(ny) + '</span>';
+  }
+  $('curveLegend').innerHTML = legend;
+}
+
+function drawGallery() {
+  const cv = $('galleryCanvas');
+  if (!cv) return;
+  const { ctx, w, h } = prepCanvas(cv);
+  ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, w, h);
+  const defs = [
+    ['Linear', E.Curves.Linear(1, 0)], ['Quadratic', E.Curves.Quadratic(1, 2, 0, 0)], ['Logistic', E.Curves.Logistic(10, 0.5)],
+    ['Logit', E.Curves.Logit(0.15, 0)], ['Step', E.Curves.Step(0.5)], ['PiecewiseLinear', E.Curves.Piecewise(0, 0, 0.25, 0.3, 0.6, 0.9, 1, 0.6)]
+  ];
+  const pad = 24;
+  ctx.strokeStyle = '#1e2d4a';
+  ctx.strokeRect(pad, 8, w - pad - 8, h - pad - 8);
+  defs.forEach(([name, c], i) => {
+    ctx.strokeStyle = PALETTE[i]; ctx.lineWidth = 2; ctx.beginPath();
+    for (let s = 0; s <= 200; s++) {
+      const x = s / 200, y = E.evaluateCurve(c, x);
+      const px = pad + (w - pad - 8) * x, py = 8 + (h - pad - 8) * (1 - y);
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  });
+  $('galleryLegend').innerHTML = defs.map(([n], i) => '<span style="--c:' + PALETTE[i] + '">' + n + '</span>').join('');
+}
+
+function renderCurves() { setupCurveSelectors(); renderCurveParams(); drawCurveCanvas(); drawGallery(); }
+
+function renderTables() {
+  const ro = LITE ? ' disabled' : '';
+  let h = '<table class="data"><thead><tr><th>Key</th><th>Name</th><th>Min</th><th>Max</th><th>Default</th><th>Decay/tick</th><th>Clamp</th></tr></thead><tbody>';
+  state.brain.inputs.forEach((ax, i) => {
+    h += '<tr><td class="key-cell">' + esc(ax.key) + '</td><td>' + esc(ax.name) + '</td>' +
+      ['min', 'max', 'defaultValue', 'decayPerTick'].map(k => '<td><input type="number" step="0.1" data-in="' + i + '" data-k="' + k + '" value="' + ax[k] + '"' + ro + '></td>').join('') +
+      '<td><input type="checkbox" data-in="' + i + '" data-k="clamp"' + (ax.clamp ? ' checked' : '') + ro + '></td></tr>';
+  });
+  h += '</tbody></table>';
+  $('inputsTable').innerHTML = h;
+  let a = '<table class="data"><thead><tr><th>Id</th><th>Name</th><th>Base Weight</th><th>Cooldown</th><th>Min Score</th><th>Momentum</th><th>Aggregation</th><th>Considerations</th></tr></thead><tbody>';
+  state.brain.actions.forEach((ac, i) => {
+    a += '<tr><td class="key-cell">' + esc(ac.id) + '</td><td>' + esc(ac.name) + '</td>' +
+      '<td><input type="number" step="0.05" data-ac="' + i + '" data-k="baseWeight" value="' + ac.baseWeight + '"' + ro + '></td>' +
+      '<td><input type="number" step="1" data-ac="' + i + '" data-k="cooldownTicks" value="' + ac.cooldownTicks + '"' + ro + '></td>' +
+      '<td><input type="number" step="0.05" data-ac="' + i + '" data-k="minScoreThreshold" value="' + ac.minScoreThreshold + '"' + ro + '></td>' +
+      '<td><input type="number" step="0.01" data-ac="' + i + '" data-k="momentumBonus" value="' + ac.momentumBonus + '"' + ro + '></td>' +
+      '<td><select data-ac="' + i + '" data-k="aggregation"' + ro + '>' + E.AGGREGATIONS.map(m => '<option' + (m === ac.aggregation ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></td>' +
+      '<td class="mini">' + ac.considerations.map(c => esc(c.inputKey) + ':' + esc(c.curve.type) + (c.invert ? '¬' : '')).join(', ') + '</td></tr>';
+  });
+  a += '</tbody></table>';
+  $('actionsTable').innerHTML = a;
+  if (LITE) return;
+  document.querySelectorAll('[data-in]').forEach(el => el.addEventListener('change', () => {
+    const ax = state.brain.inputs[Number(el.dataset.in)];
+    if (el.dataset.k === 'clamp') ax.clamp = el.checked; else ax[el.dataset.k] = num(el.value, ax[el.dataset.k]);
+    resetLiveBoard(); recompute();
+  }));
+  document.querySelectorAll('[data-ac]').forEach(el => el.addEventListener('change', () => {
+    const ac = state.brain.actions[Number(el.dataset.ac)];
+    const k = el.dataset.k;
+    if (k === 'aggregation') ac.aggregation = el.value;
+    else if (k === 'cooldownTicks') ac.cooldownTicks = Math.trunc(num(el.value, ac.cooldownTicks));
+    else ac[k] = num(el.value, ac[k]);
+    recompute();
+  }));
+}
+
+function drawTimeline() {
+  const cv = $('timelineCanvas');
+  const { ctx, w, h } = prepCanvas(cv);
+  ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, w, h);
+  const sim = state.sim;
+  const n = sim.ticks.length;
+  const top = 6, tlH = 26;
+  const cw = (w - 12) / Math.max(1, n);
+  for (let t = 0; t < n; t++) {
+    const rec = sim.ticks[t];
+    const idx = rec.decision.hasWinner ? rec.decision.winnerIndex : -1;
+    ctx.fillStyle = idx < 0 ? '#f43f5e' : PALETTE[idx % PALETTE.length];
+    ctx.fillRect(6 + t * cw, top, Math.max(1, cw - 0.5), tlH);
+  }
+  // need curves (normalized inputs)
+  const chartTop = top + tlH + 14, chartH = h - chartTop - 18;
+  ctx.strokeStyle = '#1e2d4a'; ctx.strokeRect(6, chartTop, w - 12, chartH);
+  state.brain.inputs.forEach((ax, i) => {
+    ctx.strokeStyle = PALETTE[(i + 3) % PALETTE.length]; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let t = 0; t < n; t++) {
+      const x = 6 + (t + 0.5) * cw, y = chartTop + chartH * (1 - sim.ticks[t].normalizedInputs[i]);
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+  if (state.selectedTick < n) {
+    const x = 6 + (state.selectedTick + 0.5) * cw;
+    ctx.strokeStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, chartTop + chartH); ctx.stroke();
+  }
+  $('timelineLegend').innerHTML = state.brain.actions.map((a, i) => '<span style="--c:' + PALETTE[i % PALETTE.length] + '">' + esc(a.id) + '</span>').join('') + '<span style="--c:#f43f5e">no action</span>' +
+    state.brain.inputs.map((ax, i) => '<span style="--c:' + PALETTE[(i + 3) % PALETTE.length] + '">~' + esc(ax.key) + '</span>').join('');
+}
+
+function renderSimulation() {
+  const sim = state.sim;
+  $('simStats').textContent = sim.tickCount + ' ticks • ' + sim.switchCount + ' action switches • thrash rate ' + f2(sim.thrashRate) + ' • ping-pong reversals ' + sim.pingPongCount + ' • no-action ticks ' + sim.noActionTicks + ' • seed ' + state.brain.simulation.seed + ' • jitter ' + state.brain.simulation.noiseJitter;
+  $('ticksInput').value = state.brain.simulation.ticks;
+  $('seedInput').value = state.brain.simulation.seed;
+  $('jitterInput').value = state.brain.simulation.noiseJitter;
+  let h = '';
+  sim.actionStats.forEach((st, i) => {
+    h += '<div class="score-row"><div class="nm">' + esc(st.actionId) + '</div><div class="bar-wrap"><div class="bar" style="width:' + (st.share * 100).toFixed(2) + '%;background:' + PALETTE[i % PALETTE.length] + '"></div></div><div class="score-val">' + st.executions + ' (' + (st.share * 100).toFixed(1) + '%)</div><div class="score-detail">longest starvation gap: ' + st.longestStarvation + ' ticks</div></div>';
+  });
+  $('distributionBars').innerHTML = h;
+  const slider = $('tickSlider');
+  slider.max = String(Math.max(0, sim.ticks.length - 1));
+  slider.value = String(state.selectedTick);
+  $('tickSliderVal').textContent = String(state.selectedTick);
+  const rec = sim.ticks[state.selectedTick];
+  if (rec) {
+    let d = '<div class="stat-line">Tick ' + rec.tick + ': winner <strong>' + esc(rec.winnerId || '(none)') + '</strong>, runner-up ' + esc(rec.runnerUpId || '(none)') + ', margin ' + f4(rec.margin) + (rec.switched ? ', switched' : '') + '</div>';
+    d += '<table class="data"><thead><tr><th>Rank</th><th>Action</th><th>Score</th><th>Momentum</th><th>Jitter</th><th>Cooldown</th><th>Eligible</th></tr></thead><tbody>';
+    rec.decision.scores.slice().sort((a, b) => a.rank - b.rank).forEach(s => {
+      d += '<tr><td>' + s.rank + '</td><td class="key-cell">' + esc(s.actionId) + '</td><td>' + f4(s.finalScore) + '</td><td>' + f4(s.momentum) + '</td><td>' + f4(s.jitter) + '</td><td>' + s.cooldownRemaining + '</td><td>' + (s.eligible ? 'yes' : (s.onCooldown ? 'cooldown' : 'below min')) + '</td></tr>';
+    });
+    d += '</tbody></table><div class="mini" style="margin-top:6px">Blackboard (end of tick): ' + state.brain.inputs.map((ax, i) => esc(ax.key) + '=' + f2(rec.inputs[i])).join(', ') + '</div>';
+    $('tickDetail').innerHTML = d;
+  }
+  drawTimeline();
+}
+
+function renderAudit() {
+  const a = state.audit;
+  const failed = new Set(a.findings.map(f => f.rule));
+  let chips = '';
+  for (let r = 1; r <= 10; r++) {
+    const names = ['', 'Duplicate or empty IDs', 'Invalid input range or curve parameter', 'Missing input reference', 'Action with zero considerations', 'Dead consideration', 'Unreachable or starved action', 'Dominant monopoly action', 'Action thrashing / ping-pong', 'Unbounded blackboard drift', 'Missing safe fallback'];
+    chips += '<div class="rule-chip ' + (failed.has(r) ? 'fail' : 'pass') + '">Rule ' + r + ': ' + names[r] + ' — ' + (failed.has(r) ? 'FINDING' : 'PASS') + '</div>';
+  }
+  $('ruleGrid').innerHTML = chips;
+  $('auditSummary').innerHTML = '<span class="badge ' + (a.errors ? 'err' : 'ok') + '">' + a.errors + ' errors</span><span class="badge ' + (a.warnings ? 'warn' : 'ok') + '">' + a.warnings + ' warnings</span><span class="badge info">' + a.findings.length + ' findings</span>';
+  const list = a.findings.filter(f => state.auditFilter === 'ALL' || f.severity === state.auditFilter);
+  $('auditList').innerHTML = list.length ? list.map(f => '<div class="issue-item ' + f.severity + '"><div class="issue-head"><span class="badge ' + (f.severity === 'Error' ? 'err' : f.severity === 'Warning' ? 'warn' : 'info') + '">' + f.severity + '</span><strong>Rule ' + f.rule + ' — ' + esc(f.ruleName) + '</strong><span class="mini">' + esc(f.target) + '</span></div><div class="issue-detail">' + esc(f.message) + '</div></div>').join('') : '<div class="issue-item"><div class="issue-detail">No findings for this filter. All checked rules passed.</div></div>';
+}
+
+function exportText() {
+  if (state.exportFmt === 'json') return E.toJson(state.brain);
+  if (state.exportFmt === 'csv') return E.toCsv(state.brain);
+  return E.toCSharp(state.brain, ($('exportClassInput') && $('exportClassInput').value) || 'GeneratedUtilityBrain');
+}
+
+function renderExport() {
+  const ta = $('exportCode');
+  if (!ta) return;
+  ta.value = exportText();
+  document.querySelectorAll('.export-fmt').forEach(b => b.classList.toggle('primary', b.dataset.fmt === state.exportFmt));
+}
+
+function download(name, text) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function bind() {
+  $('presetSelect').addEventListener('change', e => {
+    const id = e.target.value;
+    if (LITE && !LITE_PRESETS.includes(id)) { e.target.value = state.presetId; $('liteNotice').classList.remove('hidden'); return; }
+    state.presetId = id;
+    state.brain = E.createPreset(id);
+    state.curveAction = 0; state.curveConsideration = 0; state.selectedTick = 0;
+    resetLiveBoard();
+    recompute();
+  });
+  $('resetInputsBtn').addEventListener('click', () => { resetLiveBoard(); renderInputs(); renderScores(); renderCurves(); });
+  $('curveActionSelect').addEventListener('change', e => { state.curveAction = Number(e.target.value); state.curveConsideration = 0; renderCurves(); });
+  $('curveConsiderationSelect').addEventListener('change', e => { state.curveConsideration = Number(e.target.value); renderCurves(); });
+  $('curveTypeSelect').addEventListener('change', e => { const con = selectedConsideration(); if (con && !LITE) { con.curve.type = e.target.value; recompute(); } else { e.target.value = con ? con.curve.type : 'Linear'; } });
+  $('showAllCurves').addEventListener('change', e => { state.showAllCurves = e.target.checked; drawCurveCanvas(); });
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + btn.dataset.tab));
+    if (btn.dataset.tab === 'curves') { drawCurveCanvas(); drawGallery(); }
+    if (btn.dataset.tab === 'sim') drawTimeline();
+  }));
+  const simField = (id, fn) => $(id).addEventListener('change', () => { fn($(id).value); state.selectedTick = 0; recompute(); });
+  simField('ticksInput', v => { state.brain.simulation.ticks = Math.trunc(num(v, 80)); });
+  simField('seedInput', v => { state.brain.simulation.seed = Math.max(0, Math.trunc(num(v, 1))) >>> 0; });
+  simField('jitterInput', v => { state.brain.simulation.noiseJitter = Math.max(0, num(v, 0)); });
+  $('tickSlider').addEventListener('input', e => { state.selectedTick = Number(e.target.value); renderSimulation(); });
+  document.querySelectorAll('.audit-filter').forEach(b => b.addEventListener('click', () => { state.auditFilter = b.dataset.sev; renderAudit(); }));
+  document.querySelectorAll('.export-fmt').forEach(b => b.addEventListener('click', () => { state.exportFmt = b.dataset.fmt; renderExport(); }));
+  if ($('exportClassInput')) $('exportClassInput').addEventListener('input', renderExport);
+  if ($('copyExportBtn')) $('copyExportBtn').addEventListener('click', () => {
+    const ta = $('exportCode'); ta.select();
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).catch(() => {}); else document.execCommand('copy'); } catch (e) { try { document.execCommand('copy'); } catch (e2) {} }
+    $('exportStatus').textContent = 'Copied to clipboard.';
+  });
+  if ($('downloadExportBtn')) $('downloadExportBtn').addEventListener('click', () => {
+    const ext = state.exportFmt === 'json' ? 'json' : state.exportFmt === 'csv' ? 'csv' : 'cs';
+    const name = state.exportFmt === 'csharp' ? ((($('exportClassInput') && $('exportClassInput').value) || 'GeneratedUtilityBrain') + '.cs') : (state.brain.id + '.' + ext);
+    download(name, exportText());
+    $('exportStatus').textContent = 'Downloaded ' + name + '.';
+  });
+  window.addEventListener('resize', () => { drawCurveCanvas(); drawGallery(); drawTimeline(); });
+}
+
+// Debug/testing API used by the Playwright parity suite.
+window.__uai = {
+  state,
+  loadPreset(id) { state.presetId = id; state.brain = E.createPreset(id); resetLiveBoard(); recompute(); },
+  setBrainJson(json) { state.brain = E.fromJson(json); resetLiveBoard(); recompute(); },
+  recompute
+};
+
+resetLiveBoard();
+bind();
+recompute();
+})();
+</script>
+</body>
+</html>
